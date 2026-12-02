@@ -61,17 +61,19 @@ function mountBar() {
 // ---------- routing ----------
 // #/me · #/new · #/new/<typeId> · #/queue · #/agent-new · #/t/<id> · #/settings/<tab> · #/docs
 const STAFF_VIEWS = ["queue", "agent-new", "offboarding", "customers", "oncall", "workboard"];
+const homeView = () => me.role === "project_agent" ? "customers" : me.role === "requester" ? "me" : "queue";
 let routeGeneration = 0;
 async function route() {
   const stamp = ++routeGeneration;
   if (!me) return;
   const h = location.hash.replace(/^#\/?/, "");
   const [view, arg, mode] = h.split("/");
-  let v = (view === "offboarding" ? "agent-new" : view) || (me.role === "requester" ? "me" : "queue");
+  let v = (view === "offboarding" ? "agent-new" : view) || homeView();
   if (STAFF_VIEWS.includes(v) && me.role === "requester") v = "me";
-  if (v === "settings" && me.role !== "admin") v = me.role === "requester" ? "me" : "queue";
+  if (v === "settings" && me.role !== "admin") v = homeView();
+  if (me.role === "project_agent" && ["queue", "agent-new", "offboarding", "oncall", "workboard"].includes(v)) v = "customers";
   const known = ["me", "new", "queue", "agent-new", "t", "settings", "docs", "customers", "oncall", "reporting", "service-status", "workboard"];
-  if (!known.includes(v)) v = me.role === "requester" ? "me" : "queue";
+  if (!known.includes(v)) v = homeView();
   document.querySelectorAll(".view").forEach((el) => el.classList.toggle("active", el.id === "v-" + (v === "t" ? "ticket" : v)));
   document.querySelectorAll("#nav .navstep").forEach((el) => el.classList.toggle("active", el.dataset.view === v || (v === "t" && el.dataset.view === lastListView())));
   if (v !== 't') ticketView.leave();
@@ -116,9 +118,10 @@ $("tBack").onclick = (e) => { e.preventDefault(); location.hash = lastList; };
 
 function renderNav() {
   const items = [];
-  if (me.role !== "requester") items.push(["queue", "Internal support", "qCount"], ["workboard", "Workboard", ""], ["customers", "Customer projects", ""], ["oncall", "On-call", ""]);
+  if (["admin", "agent"].includes(me.role)) items.push(["queue", "Internal support", "qCount"], ["workboard", "Workboard", ""], ["customers", "Customer projects", ""], ["oncall", "On-call", ""]);
+  if (me.role === "project_agent") items.push(["customers", "Customer projects", ""]);
   items.push(["service-status", "Service status", ""]);
-  if (me.reporting || me.role !== "requester") items.push(["reporting", "Time &amp; compensation", ""]);
+  if (me.reporting || ["admin", "agent"].includes(me.role)) items.push(["reporting", "Time &amp; compensation", ""]);
   items.push(["me", "My requests", ""], ["new", "New request", ""]);
   if (me.role === "admin") items.push(["settings", "Settings", ""]);
   $('layout').dataset.role = me.role;
@@ -138,7 +141,7 @@ async function refreshMe() {
   if (!w) return false;
   const changed = me && (me.id !== w.id || me.role !== w.role || me.reporting !== w.reporting || JSON.stringify(me.groups) !== JSON.stringify(w.groups));
   if (changed) { queueBulk.clear(); assignment.clear(); workboard.clear(); customerProjects.clear(); oncall.clear(); reporting.clear(); serviceStatus.clear(); ticketView.reset(); profilePictures.reset(); agentsAt = 0; catalogCache = []; agentsCache = []; }
-  if (!me) lastList = w.role === "requester" ? "#/me" : "#/queue";
+  if (!me) lastList = w.role === "project_agent" ? "#/customers" : w.role === "requester" ? "#/me" : "#/queue";
   const first = !me;
   me = w;
   if (first || changed) { renderNav(); profilePictures.load(); } // rebuilding the menu every 30 s would steal keyboard focus
@@ -418,7 +421,7 @@ async function showSettings(tab) {
   document.querySelectorAll(".stab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   document.querySelectorAll(".spane").forEach((p) => p.classList.toggle("active", p.id === "sp-" + tab));
   // Awaited so a failed load reaches route()'s error box instead of leaving an empty pane.
-  const loaders = { assignment: () => assignment.show(), general: loadGeneral, forms: loadHelpdeskSources, catalog: loadCatalogAdmin, ai: loadAi, slack: loadSlack, log: loadLog };
+  const loaders = { assignment: () => assignment.show(), general: loadGeneral, forms: loadHelpdeskSources, catalog: loadCatalogAdmin, ai: loadAi, slack: loadSlack, messaging: loadOpenMessaging, log: loadLog };
   await (loaders[tab] || loadGeneral)();
 }
 // Any button handler that fails without its own error path lands here instead of dying silently in the console.
@@ -523,6 +526,72 @@ $("aiSave").onclick = async () => { const r = await backend.setAi(session.load()
 $("aiTestBtn").onclick = async () => { setStatus("aiStatus", "", "testing…"); const r = await backend.aiTest(session.load()); setStatus("aiStatus", r.ok ? "ok" : "err", r.detail); };
 $("aiClear").onclick = async () => { await backend.clearAiKey(session.load()); setStatus("aiStatus", "ok", "key cleared"); await refreshMe(); loadAi(); };
 
+async function loadOpenMessaging() {
+  const [statusOption, types, reviewOption, directoryOption] = await Promise.all([
+    backend.openMessagingStatus(session.load()), backend.adminCatalog(session.load()), backend.openMessagingDeliveryReview(session.load()), backend.getOpenMessagingDirectory(session.load()),
+  ]);
+  const status = opt(statusOption);
+  if (!status) throw new Error("Administrator access required.");
+  const review = opt(reviewOption);
+  $("omRetry").hidden = !review;
+  $("omReview").textContent = review ? `Delivery confirmation missing for ticket ${review.ticket}. Check thread ${review.root} for the receipt ${review.receipt} before retrying.` : "";
+  $("omRetry").onclick = () => {
+    if (review && confirm("I checked the thread and the receipt is missing. Retry this delivery?")) {
+      messagingAction(() => backend.retryOpenMessagingDelivery(session.load(), review.ticket, review.job));
+    }
+  };
+  const bound = Boolean(status.backend);
+  $("omDirectory").value = opt(directoryOption)?.toText() || "";
+  $("omDirectorySave").disabled = !bound;
+  $("omPrincipal").textContent = BACKEND_CANISTER_ID;
+  $("omBackend").value = status.backend;
+  $("omChannel").value = status.channel;
+  $("omBackend").readOnly = $("omChannel").readOnly = bound;
+  $("omType").replaceChildren(...types.filter(t => t.enabled && t.visibility === "all").map(t => new Option(t.name, String(t.id))));
+  if (bound) $("omType").value = String(status.typeId);
+  $("omSave").textContent = bound ? (status.enabled ? "Save request type" : "Resume intake") : "Enable intake";
+  $("omPause").disabled = $("omPoll").disabled = !status.enabled;
+  $("omState").textContent = bound
+    ? [status.enabled ? "Enabled" : "Paused", "#" + status.channelName, status.linked + " linked requests",
+       status.pending + " pending", status.lastPollAt ? "Last sync " + fmt(status.lastPollAt) : "Awaiting first sync", status.lastError].filter(Boolean).join(" · ")
+    : "No channel connected.";
+}
+let messagingActionPending = false;
+async function messagingAction(run) {
+  if (messagingActionPending) return;
+  messagingActionPending = true;
+  const result = $("omResult");
+  result.textContent = "Working…";
+  try {
+    const outcome = await run();
+    result.textContent = outcome.detail;
+    if (outcome.ok) await loadOpenMessaging();
+  } catch (error) {
+    result.textContent = error?.message || "Could not confirm the change. Check the connection status.";
+  } finally { messagingActionPending = false; }
+}
+async function messagingPrincipal(text) {
+  const { Actor } = await import("./agent-bundle.js");
+  // Use the Principal class of the current bundled agent.
+  return Actor.canisterIdOf(backend).constructor.fromText(text.trim());
+}
+$("omDirectoryForm").onsubmit = event => {
+  event.preventDefault();
+  return messagingAction(async () => {
+    const value = $("omDirectory").value.trim();
+    return backend.setOpenMessagingDirectory(session.load(), value ? [await messagingPrincipal(value)] : []);
+  });
+};
+$("omForm").onsubmit = event => {
+  event.preventDefault();
+  return messagingAction(async () => {
+    const address = await messagingPrincipal($("omBackend").value);
+    return backend.configureOpenMessaging(session.load(), address, $("omChannel").value.trim(), BigInt($("omType").value));
+  });
+};
+$("omPause").onclick = () => messagingAction(() => backend.pauseOpenMessaging(session.load()));
+$("omPoll").onclick = () => messagingAction(() => backend.pollOpenMessaging(session.load()));
+
 // slack intake
 let skStatusCache = null, skTypes = [];
 async function loadSlack() {
@@ -536,10 +605,21 @@ async function loadSlack() {
   $("skUrl").textContent = st.eventsUrl; $("skGateway").value = st.gateway;
   const typeName = (id) => (skTypes.find((t) => Number(t.id) === Number(id)) || {}).name || "?";
   const botName = (id) => { const b = bots.find((x) => Number(x.id) === Number(id)); return b ? (b.teamName || b.name) : "bot #" + id; };
-  $("skRows").innerHTML = st.intakes.map((i) => `<tr data-id="${i.id}"><td><b>${esc(i.name)}</b><br><span class="kv mono">${esc(i.channel)}</span></td><td>${esc(botName(i.hubBotId))}</td><td><select data-type="${i.id}" style="min-width:150px">${skTypes.map((t) => `<option value="${t.id}"${Number(t.id) === Number(i.typeId) ? " selected" : ""}>${esc(t.icon)} ${esc(t.name)}</option>`).join("")}</select></td><td class="kv">${Number(i.lastEventAt) ? ago(i.lastEventAt) + (i.lastResult ? " · " + esc(i.lastResult) : "") : "nothing yet"}</td><td style="white-space:nowrap"><button class="sm" data-hello="${i.id}">Say hello</button> <button class="sm" data-toggle="${i.id}">${i.enabled ? "Pause" : "Resume"}</button> <button class="sm" data-rm="${i.id}">Remove</button></td></tr>`).join("") || '<tr><td colspan="5" class="kv">none yet — add a channel below</td></tr>';
+  $("skRows").innerHTML = st.intakes.map((i) => `<tr data-id="${i.id}"><td><b>${esc(i.name)}</b>${(st.threadsOnly || []).includes(i.id) ? " · existing threads only" : ""}<br><span class="kv mono">${esc(i.channel)}</span></td><td>${esc(botName(i.hubBotId))}</td><td><select data-type="${i.id}" style="min-width:150px">${skTypes.map((t) => `<option value="${t.id}"${Number(t.id) === Number(i.typeId) ? " selected" : ""}>${esc(t.icon)} ${esc(t.name)}</option>`).join("")}</select></td><td class="kv">${Number(i.lastEventAt) ? ago(i.lastEventAt) + (i.lastResult ? " · " + esc(i.lastResult) : "") : "nothing yet"}</td><td style="white-space:nowrap"><button class="sm" data-hello="${i.id}">Say hello</button> <button class="sm" data-toggle="${i.id}">${i.enabled ? "Pause" : "Resume"}</button> <button class="sm" data-threads="${i.id}">${(st.threadsOnly || []).includes(i.id) ? "Accept new requests" : "Existing threads only"}</button> <button class="sm" data-rm="${i.id}">Remove</button></td></tr>`).join("") || '<tr><td colspan="5" class="kv">none yet — add a channel below</td></tr>';
   $("skRows").querySelectorAll("[data-type]").forEach((sel) => (sel.onchange = async () => { const i = st.intakes.find((x) => Number(x.id) === Number(sel.dataset.type)); const r = await backend.updateSlackIntake(session.load(), i.id, { name: i.name, typeId: bigint(sel.value), enabled: i.enabled }); setStatus("skStatus", r.ok ? "ok" : "err", r.ok ? "saved" : r.detail); }));
   $("skRows").querySelectorAll("[data-hello]").forEach((b) => (b.onclick = async () => { setStatus("skStatus", "", "posting…"); const r = await backend.slackSayHello(session.load(), bigint(b.dataset.hello)); setStatus("skStatus", r.ok ? "ok" : "err", r.detail); loadSlack(); }));
   $("skRows").querySelectorAll("[data-toggle]").forEach((b) => (b.onclick = async () => { const i = st.intakes.find((x) => Number(x.id) === Number(b.dataset.toggle)); const r = await backend.updateSlackIntake(session.load(), i.id, { name: i.name, typeId: i.typeId, enabled: !i.enabled }); setStatus("skStatus", r.ok ? "ok" : "err", r.ok ? (i.enabled ? "paused" : "resumed") : r.detail); loadSlack(); }));
+  $("skRows").querySelectorAll("[data-threads]").forEach(button => {
+    button.onclick = async () => {
+      const id = BigInt(button.dataset.threads);
+      const enabled = !(st.threadsOnly || []).includes(id);
+      const row = st.intakes.find(i => i.id === id);
+      if (!confirm((enabled ? "Stop creating new Slack requests in " : "Resume new Slack requests in ") + row.name + " (" + row.channel + ")? Existing ticket threads continue.")) return;
+      const r = await backend.setSlackThreadsOnly(session.load(), id, enabled);
+      setStatus("skStatus", r.ok ? "ok" : "err", r.detail);
+      await loadSlack();
+    };
+  });
   $("skRows").querySelectorAll("[data-rm]").forEach((b) => (b.onclick = async () => { if (!confirm("Stop listening in this channel? Existing requests and their threads stay.")) return; const r = await backend.removeSlackIntake(session.load(), bigint(b.dataset.rm)); setStatus("skStatus", r.ok ? "ok" : "err", r.ok ? "removed" : r.detail); loadSlack(); }));
   $("skBot").innerHTML = bots.map((b) => `<option value="${b.id}">${esc(b.teamName || b.name)}</option>`).join("") || '<option value="">no bot assigned yet</option>';
   $("skType").innerHTML = skTypes.filter((t) => t.enabled).map((t) => `<option value="${t.id}">${esc(t.icon)} ${esc(t.name)}</option>`).join("");

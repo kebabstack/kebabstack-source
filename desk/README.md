@@ -7,6 +7,8 @@ Desk 0.23.0 brings coverage planning, incident response, service status and **Ti
 App roles are managed exclusively in [Hub → Permissions](../docs/APP-PERMISSIONS.md). Active Hub owners/admins and per-app Admins can see and manage all app content. Employees retain their own and explicitly shared content; Watch requires an explicit Viewer/Admin grant by default.
 
 
+Desk 0.42.0 can receive employee and contractor support requests from one Open Messaging channel. Public replies, supported images and status changes follow the ticket's original conversation. IT can move new intake while keeping existing Slack tickets reachable. The connector runs in the Desk canister and uses an OpenTeam agent grant. See [Open Messaging setup and cutover](INSTALL.md#open-messaging-support-channel).
+
 Service management on the skewer: a request catalog with typed forms,
 checklists, approvals and SLAs; an append-only timeline per ticket; roles
 and queues from hub groups; notifications through the hub; assistive AI.
@@ -80,6 +82,12 @@ fall back to initials.
 Agents can open permission-checked summaries of related employee records in Desk.
 See [employee context and directory follow-up](../docs/LIFECYCLE.md) for the workflow,
 data boundaries and rollout. App roles remain managed in Hub.
+
+## Project-only support access
+
+Desk 0.41.0 lets administrators select up to 100 colleagues under each customer project's **Project & integrations → Project members**. Colleagues with Hub Desk Requester access can handle that project's tickets, including private notes, assignment and resolution. They retain their own employee requests. Global IT queues require Agent or Admin. Hub No access and deactivation override these grants, and removing a project member is checked on the next operation. Existing support-group access remains available to Desk Agents.
+
+For an appeals team, create a customer project and connect its Forms source. This provides a focused queue and explicit membership while the existing Desk backend, administrator access and backup responsibilities continue to apply.
 
 ## External customer support
 

@@ -44,7 +44,7 @@ export const idlFactory = ({ IDL }) => {
   const RequestType = IDL.Record({ approval: IDL.Text, checklist: IDL.Vec(IDL.Text), defaultPriority: IDL.Text, description: IDL.Text, dueField: IDL.Text, enabled: IDL.Bool, fields: IDL.Vec(FieldDef), icon: IDL.Text, id: IDL.Nat, name: IDL.Text, queue: IDL.Text, resolveH: IDL.Nat, respondH: IDL.Nat, sortOrder: IDL.Nat, visibility: IDL.Text });
   const Task = IDL.Record({ at: IDL.Int, by: IDL.Text, state: IDL.Text, title: IDL.Text });
   const Ticket = IDL.Record({ assignee: IDL.Text, body: IDL.Text, channel: IDL.Text, closedAt: IDL.Opt(IDL.Int), createdAt: IDL.Int, dueAt: IDL.Opt(IDL.Int), fields: IDL.Vec(IDL.Tuple(IDL.Text, IDL.Text)), firstResponseAt: IDL.Opt(IDL.Int), id: IDL.Nat, key: IDL.Text, links: IDL.Vec(IDL.Tuple(IDL.Text, IDL.Text)), priority: IDL.Text, queue: IDL.Text, requester: IDL.Text, resolvedAt: IDL.Opt(IDL.Int), respondBy: IDL.Opt(IDL.Int), status: IDL.Text, subject: IDL.Text, typeId: IDL.Nat, updatedAt: IDL.Int, waitingOn: IDL.Text });
-  const TicketFull = IDL.Record({ approval: IDL.Opt(Approval), canAct: IDL.Bool, canApprove: IDL.Bool, customer: IDL.Opt(IDL.Record({ deleteAt: IDL.Int, email: IDL.Text, hold: IDL.Opt(Hold), linkExpiresAt: IDL.Int, name: IDL.Text, projectId: IDL.Nat, projectName: IDL.Text })), customerWorkflow: IDL.Opt(IDL.Record({ canProgress: IDL.Bool, run: Run })), events: IDL.Vec(Event__1), falcon: IDL.Opt(IDL.Record({ alert: FalconInput, edit: IDL.Opt(FalconEdit), pending: IDL.Bool })), files: IDL.Vec(FileMeta), internal: IDL.Bool, lifecycle: IDL.Opt(LifecycleCase), people: IDL.Vec(PersonCard), requestType: IDL.Opt(RequestType), requester: PersonCard, role: IDL.Text, row: TicketRow, slack: IDL.Opt(IDL.Record({ channel: IDL.Text, channelName: IDL.Text })), tasks: IDL.Vec(Task), ticket: Ticket });
+  const TicketFull = IDL.Record({ approval: IDL.Opt(Approval), canAct: IDL.Bool, canApprove: IDL.Bool, customer: IDL.Opt(IDL.Record({ deleteAt: IDL.Int, email: IDL.Text, hold: IDL.Opt(Hold), linkExpiresAt: IDL.Int, name: IDL.Text, projectId: IDL.Nat, projectName: IDL.Text })), customerWorkflow: IDL.Opt(IDL.Record({ canProgress: IDL.Bool, run: Run })), events: IDL.Vec(Event__1), falcon: IDL.Opt(IDL.Record({ alert: FalconInput, edit: IDL.Opt(FalconEdit), pending: IDL.Bool })), files: IDL.Vec(FileMeta), internal: IDL.Bool, lifecycle: IDL.Opt(LifecycleCase), openMessaging: IDL.Opt(IDL.Record({ channel: IDL.Text, root: IDL.Text })), people: IDL.Vec(PersonCard), requestType: IDL.Opt(RequestType), requester: PersonCard, role: IDL.Text, row: TicketRow, slack: IDL.Opt(IDL.Record({ channel: IDL.Text, channelName: IDL.Text })), tasks: IDL.Vec(Task), ticket: Ticket });
   const Column = IDL.Variant({ active: IDL.Null, done: IDL.Null, planned: IDL.Null, waiting: IDL.Null });
   const TaskView = IDL.Record({ archived: IDL.Bool, assignee: IDL.Text, assigneeAvailable: IDL.Bool, assigneeName: IDL.Text, column: Column, createdAt: IDL.Int, createdBy: IDL.Text, dueOn: IDL.Text, id: IDL.Nat, note: IDL.Text, projectId: IDL.Opt(IDL.Nat), projectName: IDL.Text, revision: IDL.Nat, subtaskCount: IDL.Nat, subtasksDone: IDL.Nat, title: IDL.Text, updatedAt: IDL.Int, waitingFor: IDL.Text });
   const TaskInput = IDL.Record({ assignee: IDL.Text, column: Column, dueOn: IDL.Text, note: IDL.Text, projectId: IDL.Opt(IDL.Nat), title: IDL.Text, waitingFor: IDL.Text });
@@ -52,13 +52,14 @@ export const idlFactory = ({ IDL }) => {
   const SwapState = IDL.Variant({ accepted: IDL.Null, cancelled: IDL.Null, declined: IDL.Null, pending: IDL.Null });
   const Swap = IDL.Record({ decidedAt: IDL.Int, decidedBy: IDL.Text, fromPersonId: IDL.Text, id: IDL.Nat, planId: IDL.Nat, reason: IDL.Text, requestedAt: IDL.Int, requestedBy: IDL.Text, shift: IDL.Nat, state: SwapState, toName: IDL.Text, toPersonId: IDL.Text });
   const Subtask = IDL.Record({ done: IDL.Bool, id: IDL.Nat, title: IDL.Text });
+  const Status = IDL.Record({ backend: IDL.Text, channel: IDL.Text, channelName: IDL.Text, cursor: IDL.Text, enabled: IDL.Bool, lastError: IDL.Text, lastPollAt: IDL.Int, linked: IDL.Nat, memberId: IDL.Text, pending: IDL.Nat, typeId: IDL.Nat });
   const Source__1 = IDL.Variant({ cover: IDL.Record({ coverId: IDL.Nat, interval: IDL.Bool, planId: IDL.Nat, urgent: IDL.Bool }), planning: IDL.Record({ day: IDL.Int }) });
   const SourceView = IDL.Record({ accepted: IDL.Nat, createdAt: IDL.Int, enabled: IDL.Bool, expiresAt: IDL.Int, id: IDL.Nat, lastError: IDL.Text, name: IDL.Text, previousUntil: IDL.Int, projectId: IDL.Nat, receivedAt: IDL.Int, rejected: IDL.Nat, revision: IDL.Nat, revokedAt: IDL.Int, service: IDL.Text, testedAt: IDL.Int });
   const Source = IDL.Record({ app: IDL.Text, cid: IDL.Nat, name: IDL.Text, url: IDL.Text });
   const Snapshot = IDL.Record({ checkedAt: IDL.Int, metrics: IDL.Vec(IDL.Tuple(IDL.Text, IDL.Nat)), schema: IDL.Nat, state: IDL.Variant({ denied: IDL.Null, ready: IDL.Null, unavailable: IDL.Null }) });
   const SlackBotView = IDL.Record({ botKnown: IDL.Bool, hasSigning: IDL.Bool, id: IDL.Nat, name: IDL.Text, teamName: IDL.Text });
   const SlackIntake = IDL.Record({ channel: IDL.Text, channelName: IDL.Text, createdAt: IDL.Int, enabled: IDL.Bool, hubBotId: IDL.Nat, id: IDL.Nat, lastEventAt: IDL.Int, lastResult: IDL.Text, name: IDL.Text, typeId: IDL.Nat });
-  const SlackStatus = IDL.Record({ appUrlSet: IDL.Bool, bots: IDL.Vec(SlackBotView), credsAt: IDL.Int, credsError: IDL.Text, eventsUrl: IDL.Text, gateway: IDL.Text, intakes: IDL.Vec(SlackIntake), outbox: IDL.Nat });
+  const SlackStatus = IDL.Record({ appUrlSet: IDL.Bool, bots: IDL.Vec(SlackBotView), credsAt: IDL.Int, credsError: IDL.Text, eventsUrl: IDL.Text, gateway: IDL.Text, intakes: IDL.Vec(SlackIntake), outbox: IDL.Nat, threadsOnly: IDL.Vec(IDL.Nat) });
   const Shift = IDL.Record({ endAt: IDL.Int, layer: IDL.Nat, personId: IDL.Text, startAt: IDL.Int });
   const Settings = IDL.Record({ adminCount: IDL.Nat, adminEmails: IDL.Vec(IDL.Text), adminGroup: IDL.Text, agentCount: IDL.Nat, agentGroup: IDL.Text, aiHubModel: IDL.Text, aiKeySet: IDL.Bool, aiModel: IDL.Text, aiProvider: IDL.Text, aiSource: IDL.Text, aiTriage: IDL.Bool, aiUrl: IDL.Text, appUrl: IDL.Text, autoCloseDays: IDL.Nat, demoSeeded: IDL.Bool, fileBytes: IDL.Nat, hubId: IDL.Text, keyPrefix: IDL.Text, lastDirectoryPull: IDL.Int, onboardingFromDirectory: IDL.Bool, orgName: IDL.Text, peopleCount: IDL.Nat });
   const Service = IDL.Record({ checkedAt: IDL.Int, name: IDL.Text, state: IDL.Text, validUntil: IDL.Int });
@@ -68,6 +69,7 @@ export const idlFactory = ({ IDL }) => {
   const Region = IDL.Record({ backup: IDL.Vec(IDL.Text), backupMode: IDL.Variant({ always: IDL.Null, none: IDL.Null, nonworking: IDL.Null }), days: IDL.Vec(IDL.Nat), endMinute: IDL.Nat, holidays: IDL.Vec(IDL.Text), name: IDL.Text, primary: IDL.Vec(IDL.Text), startMinute: IDL.Nat, timezone: IDL.Text });
   const Recipe = IDL.Record({ regions: IDL.Vec(Region), requirement: IDL.Variant({ continuous: IDL.Null, regional: IDL.Null }), rotationDays: IDL.Nat, startDate: IDL.Text, timezone: IDL.Text, weeks: IDL.Nat });
   const Saved = IDL.Record({ edited: IDL.Bool, recipe: Recipe });
+  const Review = IDL.Record({ detail: IDL.Text, job: IDL.Nat, receipt: IDL.Text, root: IDL.Text, ticket: IDL.Nat });
   const Evidence = IDL.Record({ backend: IDL.Text, confirmed: IDL.Bool, confirmedAt: IDL.Int, confirmedBy: IDL.Text, key: IDL.Text, revision: IDL.Nat, summary: IDL.Text, ticketId: IDL.Nat, title: IDL.Text, url: IDL.Text });
   const Result__2 = IDL.Variant({ err: IDL.Text, ok: Evidence });
   const Error__1 = IDL.Variant({ denied: IDL.Null, invalid: IDL.Text, limit: IDL.Text, missing: IDL.Null, stale: IDL.Null, unavailable: IDL.Null });
@@ -110,6 +112,7 @@ export const idlFactory = ({ IDL }) => {
   const Override = IDL.Record({ assignee: IDL.Text, typeId: IDL.Nat });
   const NotifyRecord = IDL.Record({ at: IDL.Int, detail: IDL.Text, email: IDL.Text, ok: IDL.Bool, title: IDL.Text });
   const Notice = IDL.Record({ at: IDL.Int, by: IDL.Text, endsAt: IDL.Int, generation: IDL.Nat, id: IDL.Nat, impact: Impact, incidentId: IDL.Nat, message: IDL.Text, phase: Phase, projectId: IDL.Nat, requestKey: IDL.Text, revision: IDL.Nat, services: IDL.Vec(IDL.Text), startsAt: IDL.Int, title: IDL.Text, updatedAt: IDL.Int, updates: IDL.Vec(Update), withdrawnAt: IDL.Int });
+  const MessagingResult = IDL.Record({ detail: IDL.Text, ok: IDL.Bool });
   const Mapping = IDL.Record({ payrollId: IDL.Text, personId: IDL.Text });
   const Manifest = IDL.Record({ description: IDL.Text, name: IDL.Text, needs: IDL.Vec(IDL.Text), version: IDL.Text, wants: IDL.Vec(IDL.Text) });
   const LogRow = IDL.Record({ at: IDL.Int, what: IDL.Text, who: IDL.Text });
@@ -137,6 +140,7 @@ export const idlFactory = ({ IDL }) => {
   const CustomerProjectInput = IDL.Record({ description: IDL.Text, enabled: IDL.Bool, fields: IDL.Vec(Field), group: IDL.Text, name: IDL.Text, origins: IDL.Vec(IDL.Text), widgetEnabled: IDL.Bool });
   const CustomerProject = IDL.Record({ description: IDL.Text, enabled: IDL.Bool, fields: IDL.Vec(Field), group: IDL.Text, id: IDL.Nat, name: IDL.Text, origins: IDL.Vec(IDL.Text), revision: IDL.Nat, typeId: IDL.Nat, widgetEnabled: IDL.Bool, widgetId: IDL.Text });
   const CustomerPrivacyInput = IDL.Record({ completedDays: IDL.Nat, inactiveDays: IDL.Nat, noticeUrl: IDL.Text });
+  const CustomerMember = IDL.Record({ active: IDL.Bool, displayName: IDL.Text, email: IDL.Text, id: IDL.Text });
   const CustomerKeyView = IDL.Record({ createdAt: IDL.Int, expiresAt: IDL.Int, id: IDL.Nat, name: IDL.Text, projectId: IDL.Nat, revoked: IDL.Bool, scopes: IDL.Vec(IDL.Text) });
   const CustomerErasure = IDL.Record({ createdAt: IDL.Int, deletedAt: IDL.Int, projectId: IDL.Nat, reason: IDL.Text, ticketId: IDL.Nat });
   const Cover = IDL.Record({ decidedAt: IDL.Int, decidedBy: IDL.Text, endAt: IDL.Int, fromPersonId: IDL.Text, id: IDL.Nat, planId: IDL.Nat, reason: IDL.Text, requestedAt: IDL.Int, requestedBy: IDL.Text, shift: IDL.Nat, startAt: IDL.Int, state: SwapState, toName: IDL.Text, toPersonId: IDL.Text });
@@ -187,6 +191,7 @@ export const idlFactory = ({ IDL }) => {
     claimAdmin: IDL.Func([IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     clearAiKey: IDL.Func([IDL.Text], [IDL.Bool], []),
     comment: IDL.Func([IDL.Text, IDL.Nat, IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
+    configureOpenMessaging: IDL.Func([IDL.Text, IDL.Principal, IDL.Text, IDL.Nat], [MessagingResult], []),
     confirmKnowledgeSolution: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, IDL.Text], [Result__2], []),
     confirmReportingRecord: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, IDL.Nat, IDL.Bool, IDL.Text], [Result], []),
     confirmServiceStatus: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, IDL.Vec(IDL.Text), IDL.Nat], [Result], []),
@@ -198,6 +203,7 @@ export const idlFactory = ({ IDL }) => {
     customerPrivacy: IDL.Func([IDL.Text, IDL.Nat], [IDL.Opt(IDL.Record({ due: IDL.Nat, held: IDL.Nat, journalEntries: IDL.Nat, lastSweep: IDL.Int, nextDeletion: IDL.Int, policy: Policy__3, tickets: IDL.Nat }))], ["query"]),
     customerProjectAgents: IDL.Func([IDL.Text, IDL.Nat], [IDL.Vec(IDL.Record({ displayName: IDL.Text, email: IDL.Text, id: IDL.Text }))], ["query"]),
     customerProjectKeys: IDL.Func([IDL.Text, IDL.Nat], [IDL.Vec(CustomerKeyView)], ["query"]),
+    customerProjectMembers: IDL.Func([IDL.Text, IDL.Nat], [IDL.Opt(IDL.Record({ members: IDL.Vec(CustomerMember), revision: IDL.Nat }))], ["query"]),
     customerProjectTickets: IDL.Func([IDL.Text, IDL.Nat, Filter__1], [IDL.Vec(TicketRow)], ["query"]),
     customerTicketLink: IDL.Func([IDL.Text, IDL.Nat, IDL.Bool], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool, url: IDL.Text })], []),
     customerWorkflowTeams: IDL.Func([IDL.Text, IDL.Nat], [IDL.Vec(IDL.Record({ eligible: IDL.Nat, name: IDL.Text }))], ["query"]),
@@ -218,6 +224,7 @@ export const idlFactory = ({ IDL }) => {
     formsSourceInfo: IDL.Func([IDL.Nat, IDL.Nat], [IDL.Opt(IDL.Record({ deskUrl: IDL.Text, name: IDL.Text }))], []),
     getAutoAssignment: IDL.Func([IDL.Text], [IDL.Opt(IDL.Record({ config: Config, people: IDL.Vec(Person), requestTypes: IDL.Vec(IDL.Record({ enabled: IDL.Bool, id: IDL.Nat, name: IDL.Text })), warnings: IDL.Vec(IDL.Text) }))], ["query"]),
     getKnowledgeSolution: IDL.Func([IDL.Text, IDL.Nat], [Result__2], ["query"]),
+    getOpenMessagingDirectory: IDL.Func([IDL.Text], [IDL.Opt(IDL.Principal)], ["query"]),
     getSettings: IDL.Func([IDL.Text], [IDL.Opt(Settings)], ["query"]),
     getTicket: IDL.Func([IDL.Text, IDL.Nat], [IDL.Opt(TicketFull)], ["query"]),
     handoffOncallIncident: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, IDL.Text, IDL.Text], [Result], []),
@@ -271,10 +278,14 @@ export const idlFactory = ({ IDL }) => {
     oncallResponse: IDL.Func([IDL.Text, IDL.Nat], [IDL.Opt(Overview)], ["query"]),
     oncallStatus: IDL.Func([IDL.Text, IDL.Nat], [IDL.Opt(IDL.Record({ config: IDL.Opt(Config__1), notices: IDL.Vec(Notice), page: IDL.Opt(Page) }))], ["query"]),
     oncallWorkspace: IDL.Func([IDL.Text, IDL.Nat], [IDL.Opt(Workspace)], ["query"]),
+    openMessagingDeliveryReview: IDL.Func([IDL.Text], [IDL.Opt(Review)], ["query"]),
+    openMessagingStatus: IDL.Func([IDL.Text], [IDL.Opt(Status)], ["query"]),
     openOncallIncident: IDL.Func([IDL.Text, IDL.Text, Input__3], [Result], []),
+    pauseOpenMessaging: IDL.Func([IDL.Text], [MessagingResult], []),
     personContext: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat], [Context], []),
     personContextSources: IDL.Func([IDL.Text, IDL.Nat], [IDL.Vec(Source)], []),
     personOverview: IDL.Func([IDL.Text, IDL.Nat], [IDL.Opt(IDL.Record({ lifecycle: IDL.Opt(LifecycleCase), person: PersonCard, related: IDL.Vec(TicketRow) }))], ["query"]),
+    pollOpenMessaging: IDL.Func([IDL.Text], [MessagingResult], []),
     prepareReportingAdjustment: IDL.Func([IDL.Text, IDL.Nat, IDL.Text, IDL.Text], [Result], []),
     prepareReportingPeriod: IDL.Func([IDL.Text, IDL.Text, PeriodInput], [Result], []),
     previewReportingCompensation: IDL.Func([IDL.Text, IDL.Nat, Input__2], [IDL.Variant({ err: IDL.Text, ok: IDL.Vec(Example) })], ["query"]),
@@ -300,6 +311,7 @@ export const idlFactory = ({ IDL }) => {
     requesterSetStatus: IDL.Func([IDL.Text, IDL.Nat, IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     resetCatalogDefaults: IDL.Func([IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     resolveOncallIncident: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, IDL.Text], [Result], []),
+    retryOpenMessagingDelivery: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat], [MessagingResult], []),
     retrySlackImages: IDL.Func([IDL.Text, IDL.Nat], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     reviewReportingRecord: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, IDL.Nat, IDL.Bool, IDL.Text], [Result], []),
     revokeCustomerKey: IDL.Func([IDL.Text, IDL.Nat], [IDL.Bool], []),
@@ -308,6 +320,7 @@ export const idlFactory = ({ IDL }) => {
     saveAutoAssignment: IDL.Func([IDL.Text, Config], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     saveCustomerPrivacy: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, CustomerPrivacyInput, IDL.Bool], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     saveCustomerProject: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, CustomerProjectInput], [IDL.Record({ detail: IDL.Text, id: IDL.Nat, ok: IDL.Bool })], []),
+    saveCustomerProjectMembers: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, IDL.Vec(IDL.Text)], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     saveCustomerType: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, IDL.Nat, Input], [IDL.Record({ detail: IDL.Text, id: IDL.Nat, ok: IDL.Bool })], []),
     saveOncallPlan: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, IDL.Text, PlanInput], [Result], []),
     saveOncallRegionalPlan: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, IDL.Text, PlanInput, Recipe], [Result], []),
@@ -330,11 +343,13 @@ export const idlFactory = ({ IDL }) => {
     setOncallReminders: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, PolicyInput__2], [Result], []),
     setOncallResponse: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, PolicyInput__1], [Result], []),
     setOncallStatus: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, ConfigInput], [Result], []),
+    setOpenMessagingDirectory: IDL.Func([IDL.Text, IDL.Opt(IDL.Principal)], [MessagingResult], []),
     setPriority: IDL.Func([IDL.Text, IDL.Nat, IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     setQueue: IDL.Func([IDL.Text, IDL.Nat, IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     setReportingMapping: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, IDL.Text, IDL.Text], [Result], []),
     setReportingPolicy: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, PolicyInput], [Result], []),
     setSlackGateway: IDL.Func([IDL.Text, IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
+    setSlackThreadsOnly: IDL.Func([IDL.Text, IDL.Nat, IDL.Bool], [MessagingResult], []),
     setStatus: IDL.Func([IDL.Text, IDL.Nat, IDL.Text, IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     setSubject: IDL.Func([IDL.Text, IDL.Nat, IDL.Text, IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     setTask: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),

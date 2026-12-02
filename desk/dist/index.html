@@ -84,7 +84,7 @@
     <section class="view" id="v-queue">
       <div id="assignmentHealth" class="card hidden" role="status"></div>
       <div id="directoryFollowupHealth" class="card hidden" role="status"></div>
-      <div class="page-heading"><div><span class="eyebrow">INTERNAL SUPPORT</span><h2>Internal support</h2><p class="lead">What colleagues asked for, from the portal, Slack and HR. Pick a request, assign it, reply.</p></div><a class="button primary" href="#/agent-new">Create a request <span aria-hidden="true">+</span></a></div>
+      <div class="page-heading"><div><span class="eyebrow">INTERNAL SUPPORT</span><h2>Internal support</h2><p class="lead">What colleagues asked for, from the portal, support channels and HR. Pick a request, assign it, reply.</p></div><a class="button primary" href="#/agent-new">Create a request <span aria-hidden="true">+</span></a></div>
       <div class="statgrid" id="statGrid"></div>
       <div class="filters">
         <div class="seg" id="viewSeg">
@@ -167,7 +167,7 @@
     <section class="view" id="v-settings">
       <h2>Settings</h2>
       <p class="lead">Request types, assignment and connected services.</p>
-      <div class="stabs" id="stabs"><button class="stab active" data-tab="general">General</button><button class="stab" data-tab="catalog">Catalog</button><button class="stab" data-tab="assignment">Assignment</button><button class="stab" data-tab="ai">AI</button><button class="stab" data-tab="forms">Forms</button><button class="stab" data-tab="slack">Slack</button><button class="stab" data-tab="log">Log</button></div>
+      <div class="stabs" id="stabs"><button class="stab active" data-tab="general">General</button><button class="stab" data-tab="catalog">Catalog</button><button class="stab" data-tab="assignment">Assignment</button><button class="stab" data-tab="ai">AI</button><button class="stab" data-tab="forms">Forms</button><button class="stab" data-tab="slack">Slack</button><button class="stab" data-tab="messaging">Open Messaging</button><button class="stab" data-tab="log">Log</button></div>
 
       <div class="spane active" id="sp-general">
         <div class="card">
@@ -278,6 +278,26 @@
         </div>
       </div>
 
+      <div class="spane" id="sp-messaging">
+        <div class="card">
+          <h3>Open Messaging intake</h3>
+          <p>Give this Desk backend the Open Messaging member role as a sponsored OpenTeam agent. Invite it to the support channel. Its first connection starts at the newest message.</p>
+          <p>Desk backend principal <code id="omPrincipal"></code></p>
+          <form id="omForm">
+            <label>Open Messaging backend principal<input id="omBackend" required maxlength="63" spellcheck="false"></label>
+            <label>Channel ID<input id="omChannel" required maxlength="128" spellcheck="false"></label>
+            <label>New request type<select id="omType" required></select></label>
+            <div class="row"><button type="submit" id="omSave">Enable intake</button><button type="button" id="omPoll">Sync now</button><button type="button" id="omPause">Pause</button></div>
+          </form>
+          <p id="omState" aria-live="polite"></p>
+          <form id="omDirectoryForm">
+            <label>OpenTeam backend for contractors<input id="omDirectory" maxlength="63" spellcheck="false" aria-describedby="omDirectoryHelp"></label>
+            <p id="omDirectoryHelp">Connect the same workspace directory to accept requests from invited contractors with guest access. Clear the field to disconnect it.</p>
+            <button id="omDirectorySave" type="submit">Save contractor directory</button>
+          </form><p id="omReview"></p><button type="button" id="omRetry" hidden>Retry reviewed delivery</button><p id="omResult" role="status"></p>
+        </div>
+      </div>
+
       <div class="spane" id="sp-log">
         <div class="card flat"><h3>Notification deliveries</h3><div class="kv" id="nhSummary">Loading…</div><div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table data-ks-table><thead><tr><th data-ks-sort="none">When</th><th>To</th><th>Title</th><th>Result</th></tr></thead><tbody id="nhRows"></tbody></table></div></div>
         <div class="card flat"><h3>Admin log</h3><div class="kv">Settings and catalog changes. Ticket history lives on each ticket.</div><div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table data-ks-table><thead><tr><th data-ks-sort="none">When</th><th>Who</th><th>What</th></tr></thead><tbody id="logRows"></tbody></table></div></div>
@@ -351,6 +371,8 @@
         <h3>8 · SLA</h3>
         <p>In <b>Internal support</b>, select requests with the checkboxes, then assign them, change status or set a target date together. The header selects displayed rows; <b>Select all matching requests</b> includes further pages. Review the count before applying. Blocked or changed requests stay unchanged and appear with a reason. Changing filters clears your selection.</p>
         <p>Each type sets <i>respond within</i> and <i>resolve within</i> hours; a date field (start date, last day) can override the due date. An hourly sweep nudges the assignee (or the queue) once per breach and marks it on the ticket. Resolved tickets auto-close after a configurable number of days.</p>
+        <h3>Open Messaging support channel</h3>
+        <p>Desk Settings → Open Messaging connects one support channel to the employee queue. A new human message starts a ticket. Public replies return to its thread. Internal notes stay in Desk. The bot uses its own OpenTeam agent identity. Monitor the last sync and pending deliveries in Settings. After a pause, the same connection catches up from its saved position. In Slack settings, “Existing threads only” keeps earlier requests reachable during a move.</p>
         <h3>9 · Slack intake</h3>
         <p>Optional. A support channel in Slack becomes a queue: every top-level message from a person becomes a request of the type chosen for that channel (the first line is the subject, the whole message the description, the sender the requester when Slack knows their e-mail). The bot answers in the thread with the key and a link; replies in the thread land on the request as comments, and replies from desk land in the thread. A <b>✅</b> on the first message resolves the request (blocked while checklist items are open, with a note in the thread); removing it reopens. Request types with sensitive fields point people to the portal form instead of asking for details in the channel. The Slack app is configured once in the hub (token and signing secret) and assigned to desk there; desk fetches the credentials every 15 minutes and verifies every incoming event against the signing secret. Several channels, even from different workspaces, can feed one desk.</p>
         <h3>Secrets &amp; trust</h3>

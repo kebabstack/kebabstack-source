@@ -6,7 +6,7 @@ import {JSDOM} from 'jsdom';
 import {createCustomerProjects} from '../dist/customer-projects.js';
 const tick=()=>new Promise(r=>setTimeout(r,15));
 const p={id:1n,revision:1n,name:'Orbit <script>bad()</script>',description:'Product support',group:'Product team',enabled:true,widgetEnabled:true,widgetId:'ab'.repeat(32),fields:[],origins:['https://product.test']};
-function context(role='admin') {const dom=new JSDOM('<div id="root"></div>',{url:'https://desk.test/#/customers',pretendToBeVisual:true});globalThis.window=dom.window;globalThis.document=dom.window.document;globalThis.location=dom.window.location;let me={id:'a',role};const api={customerWorkflowTeams:async()=>[],listCustomerProjects:async()=>[p],customerProjectKeys:async()=>[],customerProjectTickets:async()=>[],createCustomerKey:async()=>({ok:true,secret:'SECRET_ONLY_ONCE',detail:''})};const root=document.getElementById('root');const ui=createCustomerProjects({root,api:()=>api,session:{load:()=> 'staff-session'},getMe:()=>me,backendId:'placeholder'});return{dom,root,ui,api,setMe:m=>me=m};}
+function context(role='admin') {const dom=new JSDOM('<div id="root"></div>',{url:'https://desk.test/#/customers',pretendToBeVisual:true});globalThis.window=dom.window;globalThis.document=dom.window.document;globalThis.location=dom.window.location;let me={id:'a',role};const api={customerProjectMembers:async()=>[{revision:0n,members:[]}],customerWorkflowTeams:async()=>[],listCustomerProjects:async()=>[p],customerProjectKeys:async()=>[],customerProjectTickets:async()=>[],createCustomerKey:async()=>({ok:true,secret:'SECRET_ONLY_ONCE',detail:''})};const root=document.getElementById('root');const ui=createCustomerProjects({root,api:()=>api,session:{load:()=> 'staff-session'},getMe:()=>me,backendId:'placeholder'});return{dom,root,ui,api,setMe:m=>me=m};}
 
 test('projects show scoped workspaces, escape content and hide settings from agents',async()=>{const{root,ui}=context('agent');await ui.show();assert.match(root.textContent,/Orbit <script>/);assert.equal(root.querySelector('script'),null);assert.equal(root.querySelector('[href="#/customers/new"]'),null);await ui.show('1','settings');assert.equal(root.querySelector('#customerProjectForm'),null);assert.ok(root.querySelector('#customerRows'));assert.match(root.textContent,/No requests/);});
 test('one-time API secret disappears on navigation and sign-out; late responses cannot restore it',async()=>{const{root,ui,api}=context();await ui.show('1','settings');await tick();root.querySelector('#cpKeyName').value='Product backend';root.querySelector('#cpCreateKey').click();await tick();assert.equal(root.querySelector('#cpNewSecret').value,'SECRET_ONLY_ONCE');ui.clear();assert.equal(root.textContent,'');await ui.show('1','settings');let resolve;api.createCustomerKey=()=>new Promise(r=>resolve=r);root.querySelector('#cpKeyName').value='Slow';root.querySelector('#cpCreateKey').click();ui.clear();resolve({ok:true,secret:'LATE_SECRET'});await tick();assert.equal(root.textContent,'');});
@@ -60,4 +60,30 @@ test('Forms sources offer eligible request types, send exact project/form mappin
  api.addFormsSource=async(...args)=>{saved=args;return{ok:true,ticketId:4n,detail:'Created'};};
  await ui.show('1','settings');await tick();const form=root.querySelector('#formsSourceForm');assert.ok(form);assert.equal(form.elements.typeId.options.length,1);
  form.elements.canister.value='aaaaa-aa';form.elements.formId.value='12';form.dispatchEvent(new window.Event('submit',{cancelable:true}));await tick();assert.deepEqual(saved,['staff-session',1n,7n,12n,'aaaaa-aa']);assert.match(form.textContent,/Source 4 created/);assert.match(root.textContent,/External mail is not connected/);
+});
+
+
+test('project-only agents can open their queue but cannot manage project membership', async () => {
+ const {root,ui} = context('project_agent');
+ await ui.show('1','settings');
+ assert.ok(root.querySelector('#customerRows'));
+ assert.equal(root.querySelector('#cpMembers'),null);
+ assert.equal(root.querySelector('#customerProjectForm'),null);
+});
+
+test('admins save project members with a revision and clear late member responses', async () => {
+ const {root,ui,api} = context();
+ let saved;
+ api.customerProjectMembers=async()=>[{revision:7n,members:[{id:'p_member',email:'member@example.test',displayName:'Member',active:true}]}];
+ api.saveCustomerProjectMembers=async(...args)=>{saved=args;return{ok:true,detail:''};};
+ await ui.show('1','settings');await tick();
+ assert.match(root.querySelector('#cpMembers').textContent,/Member/);
+ root.querySelector('[data-remove-member]').click();
+ root.querySelector('[data-save-members]').click();await tick();
+ assert.deepEqual(saved,['staff-session',1n,7n,[]]);
+ let complete;
+ api.customerProjectMembers=()=>new Promise(resolve=>complete=resolve);
+ await ui.show('1','settings');await tick();ui.clear();
+ complete([{revision:8n,members:[]}]);await tick();
+ assert.equal(root.textContent,'');
 });

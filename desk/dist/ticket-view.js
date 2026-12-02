@@ -107,7 +107,10 @@ export function createTicketView({ profilePictures, $, getBackend, getMe, getRet
     $('tComposer').dataset.kind = kind;
     $('cSeg').querySelectorAll('button[data-k]').forEach(b => { b.classList.toggle('active', b.dataset.k === kind); b.setAttribute('aria-pressed', String(b.dataset.k === kind)); });
     toggle('cNoteBtn', staff); toggle('aiBtns', staff && getMe()?.aiOn && !opt(current?.customer)); toggle('cAttach', kind !== 'note' && !opt(current?.customer));
-    $('cHint').textContent = kind === 'note' ? 'Only your support team can see this note. Attachments are public, so they are unavailable here.' : staff ? (opt(current?.slack) ? 'Public reply · visible to the requester and shared with the Slack thread.' : (opt(current?.customer) ? 'Visible in the customer’s private ticket link. No email is sent.' : 'Public reply · visible to the requester.')) : (opt(current?.slack) ? 'Reply to your IT team here or in the Slack thread.' : 'Reply directly to your IT team.');
+    const chat = opt(current?.openMessaging) ? 'Open Messaging' : opt(current?.slack) ? 'Slack' : '';
+    $('cHint').textContent = kind === 'note' ? 'Only your support team can see this note. Attachments are public, so they are unavailable here.' :
+      chat ? (staff ? `Public reply · visible to the requester and shared with the ${chat} thread.` : `Reply to your IT team here or in the ${chat} thread.`) :
+      staff ? (opt(current?.customer) ? 'Visible in the customer’s private ticket link. No email is sent.' : 'Public reply · visible to the requester.') : 'Reply directly to your IT team.';
     $('cBody').maxLength = opt(current?.customer) && kind === 'comment' ? 2000 : 20000;
     $('cBody').placeholder = kind === 'note' ? 'Add context for your teammates…' : staff ? 'Write a clear, helpful reply…' : 'Add an update or ask a question…';
     $('cSend').textContent = kind === 'note' ? 'Save internal note' : 'Send reply ↗';
@@ -144,7 +147,7 @@ export function createTicketView({ profilePictures, $, getBackend, getMe, getRet
     toggle('tEditBtn', mayWrite); toggle('tReplyJump', mayWrite); toggle('tComposer', mayWrite);
     html('tMeta', `${statusPill(t, staff)}<span class="separator">·</span><span>Created ${date(t.createdAt)}</span>${staff ? `<span class="separator">·</span><span>${esc(t.priority[0].toUpperCase() + t.priority.slice(1))} priority</span>` : ''}`);
     const via = opt(full.slack);
-    $('tOrigin').textContent = opt(full.customer) ? `Customer support · ${opt(full.customer).projectName}` : via ? `Slack${via.channelName ? ' · #' + via.channelName : ''}` : t.channel === 'directory' ? 'Directory follow-up' : 'Support portal';
+    $('tOrigin').textContent = opt(full.customer) ? `Customer support · ${opt(full.customer).projectName}` : opt(full.openMessaging) ? 'Open Messaging' : via ? `Slack${via.channelName ? ' · #' + via.channelName : ''}` : t.channel === 'directory' ? 'Directory follow-up' : 'Support portal';
     const falcon = full.falcon?.[0];
     if (falcon) $('tOrigin').textContent = 'CrowdStrike Falcon';
     $('tAuthor').textContent = opt(full.customer)?.name || full.requester.displayName || full.requester.email || 'Requester';

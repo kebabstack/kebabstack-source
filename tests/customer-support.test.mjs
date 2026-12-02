@@ -190,3 +190,93 @@ test('populated 0.12 upgrade preserves existing intake and workflow snapshots su
  await upgrade();assert.equal((await d.getTicket(t.alpha,BigInt(x.id)))[0].customerWorkflow.length,0);assert.equal((await d.setStatus(t.alpha,BigInt(x.id),'resolved','')).ok,true);assert.equal((await http(d,'POST',`widgets/${a.widgetId}/tickets`,x.body)).status,200);
  const{p,w}=await saveWorkflow(d,t.owner,a),y=await create(d,p,payload(p,{typeId:Number(w.id)}));await d.checkCustomerStep(t.alpha,BigInt(y.id),0n,0n,true);await d.moveCustomerStep(t.alpha,BigInt(y.id),1n,'advance','');await upgrade();const restored=(await d.getTicket(t.owner,BigInt(y.id)))[0];assert.equal(restored.customerWorkflow[0].run.step,1n);assert.equal(restored.customerWorkflow[0].run.definition.name,'Refund request');assert.equal((await d.moveCustomerStep(t.alpha,BigInt(y.id),2n,'approve','')).ok,false);assert.equal((await d.moveCustomerStep(t.owner,BigInt(y.id),2n,'approve','')).ok,true);assert.ok((await d.getTicket(t.alpha,BigInt(x.id)))[0].events.some(e=>e.body==='Preserve existing note'));
  }finally{await pic.tearDown();}});
+
+test('project members handle only explicitly granted projects and lose access on removal', async () => {
+ const pic = await PocketIc.create(server.getUrl());
+ try {
+  const {desk:d,tokens:t,ids,hub,refresh,conn} = await setup(pic);
+  const p = await project(d,t.owner), other = await project(d,t.owner,'Other');
+  const appeal = BigInt((await create(d,p)).id), foreign = BigInt((await create(d,other)).id);
+  const type = (await d.catalog(t.owner)).find(x=>!x.fields.length);
+  const internal = await d.createRequest(t.alpha,type.id,'Internal confidential request','Internal content',[]);
+  assert.equal(internal.ok,true);
+  assert.equal((await d.saveCustomerProjectMembers(t.employee,p.id,0n,['employee@customer.test'])).ok,false);
+  assert.equal((await d.saveCustomerProjectMembers(t.owner,0n,0n,['employee@customer.test'])).ok,false);
+  assert.equal((await d.saveCustomerProjectMembers(t.owner,p.id,0n,['missing@customer.test'])).ok,false);
+  assert.equal((await d.saveCustomerProjectMembers(t.owner,p.id,0n,['employee@customer.test'])).ok,true);
+  assert.equal((await d.whoami(t.employee))[0].role,'project_agent');
+  assert.deepEqual((await d.listCustomerProjects(t.employee)).map(x=>x.id),[p.id]);
+  assert.deepEqual(await d.listTickets(t.employee,filter),[]);
+  assert.deepEqual(await d.internalQueuePage(t.employee,filter,[]),[]);
+  assert.equal((await d.stats(t.employee)).total,0n);
+  assert.deepEqual(await d.getTicket(t.employee,internal.id),[]);
+  assert.deepEqual(await d.getTicket(t.employee,foreign),[]);
+  assert.deepEqual(await d.customerProjectMembers(t.employee,p.id),[]);
+  assert.equal((await d.getTicket(t.employee,appeal))[0].canAct,true);
+  assert.ok((await d.customerProjectAgents(t.employee,p.id)).some(x=>x.id===ids.employee));
+  for (const target of [internal.id,foreign]) {
+   for (const [method,args] of Object.entries({comment:['forbidden'],addNote:['forbidden'],setStatus:['resolved',''],assign:['employee@customer.test'],setPriority:['high'],setDue:[[]],setSubject:['forbidden','body'],addLink:['url','https://example.test'],addTask:['forbidden'],setTask:[0n,'done']})) {
+    assert.equal((await d[method](t.employee,target,...args)).ok,false,method);
+   }
+  }
+  assert.equal((await d.assign(t.employee,appeal,'employee@customer.test')).ok,true);
+  assert.equal((await d.addNote(t.employee,appeal,'Private review')).ok,true);
+  assert.ok((await d.getTicket(t.employee,appeal))[0].events.some(x=>x.body==='Private review'));
+  assert.equal((await d.comment(t.employee,appeal,'Appeal reviewed')).ok,true);
+  assert.equal((await d.setPriority(t.employee,appeal,'high')).ok,true);
+  assert.equal((await d.addTask(t.employee,appeal,'Review evidence')).ok,true);
+  const tasks = (await d.getTicket(t.employee,appeal))[0].tasks;
+  assert.equal((await d.setTask(t.employee,appeal,BigInt(tasks.length-1),'done')).ok,true);
+  assert.equal((await d.setStatus(t.employee,appeal,'resolved','')).ok,true);
+  assert.equal((await d.saveCustomerProjectMembers(t.owner,p.id,0n,[])).ok,false,'stale editor cannot overwrite grants');
+  // A central denial still overrides a local project membership.
+  hub.setPrincipal(identity.owner);
+  let [policy] = await hub.getAppPermissions(conn.id);
+  assert.equal((await hub.setAppPermissions(conn.id,policy.revision,{app:'desk',defaultRole:'member',people:[...['alpha','beta'].map(name=>({id:ids[name],role:'agent'})),{id:ids.employee,role:'none'}],groups:[]})).ok,true);
+  await refresh();
+  assert.deepEqual(await d.getTicket(t.employee,appeal),[]);
+  [policy] = await hub.getAppPermissions(conn.id);
+  assert.equal((await hub.setAppPermissions(conn.id,policy.revision,{app:'desk',defaultRole:'member',people:['alpha','beta'].map(name=>({id:ids[name],role:'agent'})),groups:[]})).ok,true);
+  await refresh();
+  hub.setPrincipal(identity.employee);
+  const ticket = await hub.mintAppTicket('',conn.tileId);
+  const [session] = await d.loginWithTicket(ticket.ticket);
+  assert.ok(session);
+  assert.equal((await d.getTicket(session.token,appeal))[0].canAct,true);
+  assert.equal((await d.saveCustomerProjectMembers(t.owner,p.id,1n,[])).ok,true);
+  assert.deepEqual(await d.getTicket(session.token,appeal),[]);
+  assert.equal((await d.addNote(session.token,appeal,'revoked')).ok,false);
+  assert.equal((await d.getTicket(t.owner,appeal))[0].ticket.assignee,'');
+ } finally { await pic.tearDown(); }
+});
+
+test('relaunch upgrade preserves populated projects and project grants survive the next upgrade', {skip:!process.env.KEBAB_APPEALS_BASELINE}, async () => {
+ const pic = await PocketIc.create(server.getUrl());
+ const previous = process.env.KEBAB_CUSTOMER_BASELINE;
+ try {
+  process.env.KEBAB_CUSTOMER_BASELINE = process.env.KEBAB_APPEALS_BASELINE;
+  const {desk:old,tokens:t,b,ids} = await setup(pic,true);
+  const p = await project(old,t.owner);
+  const id = BigInt((await create(old,p)).id);
+  assert.equal((await old.addNote(t.alpha,id,'Existing project history')).ok,true);
+  async function upgrade() {
+   await pic.upgradeCanister({sender:identity.controller,canisterId:b.canisterId,wasm:process.env.KEBAB_CUSTOMER_WASM||resolve('desk/backend/dist/backend.wasm'),upgradeModeOptions:{skip_pre_upgrade:[],wasm_memory_persistence:[{keep:null}]}});
+   return pic.createActor(await idl(resolve('desk/backend/dist/backend.did')),b.canisterId);
+  }
+  let d = await upgrade();
+  assert.deepEqual((await d.customerProjectMembers(t.owner,p.id))[0].members,[]);
+  assert.deepEqual(await d.getTicket(t.employee,id),[]);
+  assert.ok((await d.getTicket(t.alpha,id))[0].events.some(e=>e.body==='Existing project history'));
+  assert.equal((await d.saveCustomerProjectMembers(t.owner,p.id,0n,['employee@customer.test'])).ok,true);
+  assert.equal((await d.assign(t.employee,id,'employee@customer.test')).ok,true);
+  d = await upgrade();
+  assert.equal((await d.getTicket(t.employee,id))[0].ticket.assignee,ids.employee);
+  assert.equal((await d.customerProjectMembers(t.owner,p.id))[0].revision,1n);
+  assert.equal((await d.saveCustomerProjectMembers(t.owner,p.id,1n,[])).ok,true);
+  assert.deepEqual(await d.getTicket(t.employee,id),[]);
+ } finally {
+  if (previous === undefined) delete process.env.KEBAB_CUSTOMER_BASELINE;
+  else process.env.KEBAB_CUSTOMER_BASELINE = previous;
+  await pic.tearDown();
+ }
+});

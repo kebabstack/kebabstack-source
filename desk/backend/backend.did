@@ -172,6 +172,10 @@ type TicketFull =
    files: vec FileMeta;
    internal: bool;
    lifecycle: opt LifecycleCase;
+   openMessaging: opt record {
+                        channel: text;
+                        root: text;
+                      };
    people: vec PersonCard;
    requestType: opt RequestType;
    requester: PersonCard;
@@ -304,6 +308,20 @@ type Step =
    instructions: text;
    name: text;
  };
+type Status =
+ record {
+   backend: text;
+   channel: text;
+   channelName: text;
+   cursor: text;
+   enabled: bool;
+   lastError: text;
+   lastPollAt: int;
+   linked: nat;
+   memberId: text;
+   pending: nat;
+   typeId: nat;
+ };
 type Source__1 =
  variant {
    cover: record {
@@ -363,6 +381,7 @@ type SlackStatus =
    gateway: text;
    intakes: vec SlackIntake;
    outbox: nat;
+   threadsOnly: vec nat;
  };
 type SlackIntake =
  record {
@@ -485,6 +504,14 @@ type Rule =
    withdrawnAt: int;
    work: Rates;
    workUnit: Unit;
+ };
+type Review =
+ record {
+   detail: text;
+   job: nat;
+   receipt: text;
+   root: text;
+   ticket: nat;
  };
 type Result__2 =
  variant {
@@ -896,6 +923,11 @@ type Monitoring =
    occurredAt: int;
    receivedAt: int;
    sourceName: text;
+ };
+type MessagingResult =
+ record {
+   detail: text;
+   ok: bool;
  };
 type Mapping =
  record {
@@ -1451,6 +1483,13 @@ type CustomerPrivacyInput =
    inactiveDays: nat;
    noticeUrl: text;
  };
+type CustomerMember =
+ record {
+   active: bool;
+   displayName: text;
+   email: text;
+   id: text;
+ };
 type CustomerKeyView =
  record {
    createdAt: int;
@@ -1771,6 +1810,8 @@ service : {
       detail: text;
       ok: bool;
     });
+  configureOpenMessaging: (tok: text, backend: principal, channel: text,
+   typeId: nat) -> (MessagingResult);
   confirmKnowledgeSolution: (tok: text, id: nat, expectedRevision: nat,
    summary: text) -> (Result__2);
   confirmReportingRecord: (tok: text, id: nat, recordId: nat, revision:
@@ -1818,6 +1859,11 @@ service : {
           id: text;
         }) query;
   customerProjectKeys: (tok: text, id: nat) -> (vec CustomerKeyView) query;
+  customerProjectMembers: (tok: text, id: nat) ->
+   (opt record {
+          members: vec CustomerMember;
+          revision: nat;
+        }) query;
   customerProjectTickets: (tok: text, projectId: nat, f: Filter__1) ->
    (vec TicketRow) query;
   customerTicketLink: (tok: text, id: nat, revoke: bool) ->
@@ -1901,6 +1947,7 @@ service : {
        warnings: vec text;
      }) query;
   getKnowledgeSolution: (tok: text, id: nat) -> (Result__2) query;
+  getOpenMessagingDirectory: (tok: text) -> (opt principal) query;
   getSettings: (tok: text) -> (opt Settings) query;
   getTicket: (tok: text, id: nat) -> (opt TicketFull) query;
   handoffOncallIncident: (tok: text, id: nat, revision: nat, to: text,
@@ -2065,7 +2112,10 @@ service : {
           page: opt Page;
         }) query;
   oncallWorkspace: (tok: text, id: nat) -> (opt Workspace) query;
+  openMessagingDeliveryReview: (tok: text) -> (opt Review) query;
+  openMessagingStatus: (tok: text) -> (opt Status) query;
   openOncallIncident: (tok: text, key: text, input: Input__3) -> (Result);
+  pauseOpenMessaging: (tok: text) -> (MessagingResult);
   personContext: (tok: text, id: nat, cid: nat) -> (Context);
   personContextSources: (tok: text, id: nat) -> (vec Source);
   personOverview: (tok: text, id: nat) ->
@@ -2075,6 +2125,7 @@ service : {
        person: PersonCard;
        related: vec TicketRow;
      }) query;
+  pollOpenMessaging: (tok: text) -> (MessagingResult);
   prepareReportingAdjustment: (tok: text, parentId: nat, key: text, reason:
    text) -> (Result);
   prepareReportingPeriod: (tok: text, key: text, input: PeriodInput) ->
@@ -2158,6 +2209,8 @@ service : {
                                         });
   resolveOncallIncident: (tok: text, id: nat, revision: nat, resolution:
    text) -> (Result);
+  retryOpenMessagingDelivery: (tok: text, ticket: nat, job: nat) ->
+   (MessagingResult);
   retrySlackImages: (tok: text, id: nat) -> (record {
                                                detail: text;
                                                ok: bool;
@@ -2185,6 +2238,11 @@ service : {
                                id: nat;
                                ok: bool;
                              });
+  saveCustomerProjectMembers: (tok: text, id: nat, revision: nat, emails:
+   vec text) -> (record {
+                   detail: text;
+                   ok: bool;
+                 });
   saveCustomerType: (tok: text, projectId: nat, projectRevision: nat, id:
    nat, input: Input) -> (record {
                             detail: text;
@@ -2269,6 +2327,8 @@ service : {
    PolicyInput__1) -> (Result);
   setOncallStatus: (tok: text, id: nat, revision: nat, input: ConfigInput) ->
    (Result);
+  setOpenMessagingDirectory: (tok: text, backend: opt principal) ->
+   (MessagingResult);
   setPriority: (tok: text, id: nat, priority: text) ->
    (record {
       detail: text;
@@ -2288,6 +2348,8 @@ service : {
       detail: text;
       ok: bool;
     });
+  setSlackThreadsOnly: (tok: text, id: nat, enabled: bool) ->
+   (MessagingResult);
   setStatus: (tok: text, id: nat, status: text, waitingOn: text) ->
    (record {
       detail: text;

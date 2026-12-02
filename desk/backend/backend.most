@@ -13,6 +13,15 @@ type Absence__1035572411 =
   };
 type Approval__559070989 =
   {approver : Text; at : Int; decidedBy : Text; note : Text; state : Text};
+type Attachment__468265242 =
+  {
+    chunks : Nat;
+    id : Text;
+    mime : Text;
+    name : Text;
+    sealed : Text;
+    size : Nat
+  };
 type Audience__241913484 = {#public_; #workspace};
 type Audit__500806515 =
   {action : Text; at : Int; by : Text; reason : Text; recordId : Nat};
@@ -229,6 +238,14 @@ type Incident__450685210 =
     title : Text;
     updatedAt : Int
   };
+type Incoming__468949359 =
+  {
+    var attempts : Nat;
+    file : Attachment__468265242;
+    var retryAt : Int;
+    ticket : Nat;
+    who : Person__413990237
+  };
 type Internal__161573640<K, V> =
   {children : [var ?Node__430031793<K, V>]; data : Data__265875254<K, V>};
 type Job__420518707 =
@@ -246,6 +263,17 @@ type Job__420518707 =
     source : Source__1013999851;
     status : {#accepted; #cancelled; #failed; #pending};
     title : Text
+  };
+type Job__693638961 =
+  {
+    var attempts : Nat;
+    var fullScan : Bool;
+    id : Nat;
+    payload : Payload__913398280;
+    var problem : Text;
+    var remoteFile : Text;
+    var retryAt : Int;
+    var scan : ?Nat
   };
 type Key__773594152 =
   {
@@ -324,6 +352,13 @@ type Line__873232375 =
     unit : Unit__708355153
   };
 type Link__282387798 = {#sale : {cid : Nat; id : Nat}; #ticket : Nat};
+type List__1004628775<T> =
+  {
+    var blockIndex : Nat__58649523;
+    var blocks : [var [var ?T]];
+    var elementIndex : Nat__58649523
+  };
+type List__89170296<T> = List__1004628775<T>;
 type LogRow__410755882 = {at : Int; what : Text; who : Text};
 type Map__13625999<K, V> =
   {var root : Node__430031793<K, V>; var size : Nat__58649523};
@@ -334,6 +369,12 @@ type Nat__58649523 = Nat__920180692;
 type Nat__920180692 = Nat;
 type Node__430031793<K, V> =
   {#internal : Internal__161573640<K, V>; #leaf : Leaf__1045638083<K, V>};
+type Node__671611173<T> =
+  {
+    var next : ?Node__671611173<T>;
+    var previous : ?Node__671611173<T>;
+    value : T
+  };
 type Notice__935769535 =
   {
     at : Int;
@@ -358,6 +399,13 @@ type Notice__935769535 =
 type NotifyRecord__616662913 =
   {at : Int; detail : Text; email : Text; ok : Bool; title : Text};
 type Override__569529108 = {assignee : Text; typeId : Nat};
+type Payload__913398280 =
+  {
+    #followup : (Nat, Text);
+    #image : {data : Blob; mime : Text; name : Text};
+    #post : Text;
+    #react : (Text, Bool)
+  };
 type Period__630644373 =
   {
     adjustmentOf : Nat;
@@ -381,6 +429,8 @@ type Period__630644373 =
     title : Text
   };
 type Person__120447987 = {id : Text; name : Text};
+type Person__413990237 =
+  {active : Bool; email : Text; memberId : Text; name : Text};
 type Phase__329397285 =
   {
     #identified;
@@ -527,6 +577,13 @@ type Project__923504747 =
   };
 type Publication__94378408 =
   {acceptedGaps : Bool; at : Int; by : Text; names : [Person__120447987]};
+type Queue__571493<T> = Queue__594378947<T>;
+type Queue__594378947<T> =
+  {
+    var back : ?Node__671611173<T>;
+    var front : ?Node__671611173<T>;
+    var size : Nat__58649523
+  };
 type Rates__472597594 = {holiday : Nat; weekday : Nat; weekend : Nat};
 type Recipe__487147729 =
   {
@@ -591,6 +648,8 @@ type RequestType__639901818 =
     visibility : Text
   };
 type Request__700824527 = {id : Nat; input : Blob};
+type Review__877345847 =
+  {detail : Text; job : Nat; receipt : Text; root : Text; ticket : Nat};
 type Rule__215297973 =
   {
     at : Int;
@@ -675,6 +734,7 @@ type SlackIntake__924387788 =
   };
 type SlackOut__37520524 =
   {add : Bool; emoji : Text; kind : Text; text : Text; ticketId : Nat};
+type Snap__809138643 = {at : Int; emoji : Text; id : Text; name : Text};
 type Snapshot__816004714 =
   {
     days : [Day__1003096954];
@@ -749,6 +809,16 @@ type Task__385154700 =
     title : Text;
     updatedAt : Int;
     waitingFor : Text
+  };
+type Thread__1026182860 =
+  {
+    var delivered : ?Nat;
+    var lastReply : Nat;
+    var offset : Nat;
+    var offsetId : Text;
+    out : Queue__571493<Job__693638961>;
+    var reactions : [Snap__809138643];
+    root : Text
   };
 type Ticket__476694790 =
   {
@@ -890,6 +960,10 @@ actor {
     };
   stable customerLinkRevisions :
     {var root : Node__430031793<Nat, Nat>; var size : Nat__58649523};
+  stable customerMemberRevisions :
+    {var root : Node__430031793<Nat, Nat>; var size : Nat__58649523};
+  stable customerMembers :
+    {var root : Node__430031793<Nat, [Text]>; var size : Nat__58649523};
   stable customerPolicies :
     {
       var root : Node__430031793<Nat, Policy__638844145>;
@@ -1067,6 +1141,40 @@ actor {
       projects : Map__386906547<Nat, Project__923504747>;
       swaps : Map__386906547<Nat, [Swap__604435800]>
     };
+  stable openMessaging :
+    {
+      var backend : Text;
+      byRoot : Map__386906547<Text, Nat>;
+      var changeSeq : Nat;
+      var channel : Text;
+      var channelName : Text;
+      var cursor : Text;
+      var enabled : Bool;
+      hot : Queue__571493<Nat>;
+      var huntBefore : Text;
+      var hunting : Bool;
+      incoming : Queue__571493<Incoming__468949359>;
+      var jobs : Nat;
+      var lastError : Text;
+      var lastPollAt : Int;
+      var memberId : Text;
+      var nextJob : Nat;
+      outgoing : Queue__571493<Nat>;
+      queued : Map__386906547<Nat, Bool>;
+      reviews : Map__386906547<Nat, Review__877345847>;
+      threads : Map__386906547<Nat, Thread__1026182860>;
+      tickets : List__89170296<Nat>;
+      var turn : Nat;
+      var typeId : Nat
+    };
+  stable openMessagingDir :
+    {
+      pages : Map__386906547<Text, Nat>;
+      var provider : ?Principal;
+      scans : Map__386906547<Text, Nat>
+    };
+  stable openMessagingNames :
+    {var root : Node__430031793<Text, Text>; var size : Nat__58649523};
   stable var orgName : Text;
   stable var owner : ?Principal;
   stable people :
@@ -1158,6 +1266,8 @@ actor {
     };
   stable slackSeen :
     {var root : Node__430031793<Text, Int>; var size : Nat__58649523};
+  stable slackThreadsOnly :
+    {var root : Node__430031793<Nat, Bool>; var size : Nat__58649523};
   stable slackUserEmail :
     {var root : Node__430031793<Text, Text>; var size : Nat__58649523};
   stable slackUserName :

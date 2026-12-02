@@ -5,6 +5,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {PocketIc,PocketIcServer,SubnetStateType,CanisterCyclesCostSchedule} from '@dfinity/pic';
+import {installMessagingFixture} from './fixtures/open-messaging/provider.mjs';
 import {identity,setup,unwrap,idl} from './helpers/oncall.mjs';
 
 let server;
@@ -179,10 +180,38 @@ test('slack: a channel message becomes a request for the Slack user, the bot ans
   const health=(await c.desk.notifyHealth(c.tokens.owner))[0];
   assert.ok(health.total>0n,'deliveries recorded');assert.equal(health.failed,0n,JSON.stringify(health.recent,(_,v)=>typeof v==='bigint'?String(v):v));
   assert.equal((await c.desk.notifyHealth(c.tokens.alpha)).length,0,'agents do not see the delivery log');
+  // Moving new requests to OpenMessaging leaves existing Slack ticket conversations reachable.
+  assert.equal((await c.desk.setSlackThreadsOnly(c.tokens.employee,c.intakeId,true)).ok,false);
+  assert.equal((await c.desk.setSlackThreadsOnly(c.tokens.owner,c.intakeId,true)).ok,false,'requires a ready destination');
+  const messaging=await installMessagingFixture(pic);
+  await messaging.actor.allowDesk(c.b.canisterId);
+  const intakeType=(await c.desk.slackStatus(c.tokens.owner))[0].intakes[0].typeId;
+  unwrap(await c.desk.configureOpenMessaging(c.tokens.owner,messaging.canisterId,'CH-17',intakeType));
+  assert.equal((await c.desk.setSlackThreadsOnly(c.tokens.owner,c.intakeId,true)).ok,true);
+  const fenced=await post(pic,c.desk,message('Ev-fenced','UALPHA','1700000000.000295','A new top-level Slack post'));
+  assert.equal(fenced.body,'existing threads only');
+  const notice=JSON.parse(text((await answer(pic,'chat.postMessage',{ok:true})).body));
+  assert.equal(notice.channel,CHANNEL);
+  assert.equal(notice.thread_ts,'1700000000.000295');
+  assert.match(notice.text,/#help-it in Open Messaging/);
+  assert.match(notice.text,/No ticket was created here/);
+  assert.doesNotMatch(notice.text,/new top-level Slack post/);
+  assert.equal(notice.mrkdwn,false);
+  await post(pic,c.desk,message('Ev-fenced-again','UALPHA','1700000000.000295','duplicate delivery'));
+  await post(pic,c.desk,message('Ev-ignored-thread','UALPHA','1700000000.000296','Slack reply to redirected root','1700000000.000295'));
+  await noOutcall(pic);
+  assert.equal((await c.desk.myTickets(c.tokens.alpha)).length,1);
+  assert.equal((await c.desk.openMessagingStatus(c.tokens.owner))[0].linked,0n);
+  await post(pic,c.desk,message('Ev-notice-failed','UALPHA','1700000000.000297','another post'));
+  await answer(pic,'chat.postMessage',{ok:false,error:'not_in_channel'});
+  await quiet(pic);
+  assert.match((await c.desk.slackStatus(c.tokens.owner))[0].intakes[0].lastResult,/Migration notice delivery unconfirmed.*not_in_channel/);
+
   // 10 · an upgrade keeps intakes, credentials, thread anchors and the request; the thread keeps working
   await pic.upgradeCanister({sender:identity.controller,canisterId:c.b.canisterId,wasm:'desk/backend/dist/backend.wasm',upgradeModeOptions:{skip_pre_upgrade:[],wasm_memory_persistence:[{keep:null}]}});
   await quiet(pic,3);
   const after=(await c.desk.slackStatus(c.tokens.owner))[0];
+  assert.deepEqual(after.threadsOnly,[c.intakeId],'cutover setting persists across a Desk upgrade');
   assert.equal(after.intakes.length,1);assert.equal(after.bots.length,1);assert.equal(after.bots[0].botKnown,true,'the bot user id survives the upgrade');
   assert.equal((await post(pic,c.desk,message('Ev7','UALPHA','1700000000.000300','Still here after the upgrade.',anchor))).body,'ok');
   await quiet(pic);

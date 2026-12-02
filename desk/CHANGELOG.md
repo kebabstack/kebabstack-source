@@ -1,5 +1,18 @@
 # Changelog — kebab-stack desk
 
+## [0.42.0] — 2026-12-02
+
+- Connect one Open Messaging support channel through a sponsored OpenTeam agent. New messages become internal tickets. Public comments, supported images, completion and reopen actions follow the linked thread.
+- Verify invited guest contractors against the bound OpenTeam directory and allow them to use their own support threads.
+- Monitor intake and delivery in Settings. Cursors and pending replies survive pauses and upgrades. An administrator can review an uncertain delivery against its receipt before retrying.
+- Move new work off a selected Slack channel while existing ticket threads continue. New posts in that Slack channel receive a direction to the replacement channel.
+
+## [0.41.0] — 2026-11-18
+
+- Manage individually selected members within each customer project. Active colleagues with Hub Desk access can handle that project's tickets using project-only rights.
+- Enforce project membership for queues, direct ticket reads, replies, notes, assignment, checklists and resolution. Removal rechecks existing sessions and unassigns tickets when the former member has no remaining project access.
+- Preserve existing Hub Agent, Admin and support-group access. Hub No access and account deactivation override project membership.
+
 ## [0.40.3] — 2026-11-18
 
 - Use the shared single-column company sign-in, workspace colours and app switcher. Account and notification panels scroll within short screens.

@@ -1,6 +1,6 @@
 {
   "format": "kebab-public-source-v1",
-  "sourceCommit": "81006c7e2ff5985b01cc67de5d20230db0873acf",
+  "sourceCommit": "287152857b5928068327b383cf56e969cced917d",
   "historyIncluded": false,
   "marketplaceReady": false,
   "files": [
@@ -3425,8 +3425,18 @@
       "mode": "100644"
     },
     {
+      "path": "design/reviews/2026-11-18-project-members.md",
+      "sha256": "dc2de03cb6e508faf0fb6dce768ccc65d2264ed73f88238d2f6bf6e435ba1368",
+      "mode": "100644"
+    },
+    {
       "path": "design/reviews/2026-11-18-workspace-relaunch.md",
       "sha256": "e4e58a38ad376ccb215542c2d3cf25240128b1c1e90be93cc812979c3a610841",
+      "mode": "100644"
+    },
+    {
+      "path": "design/reviews/2026-12-02-desk-open-messaging.md",
+      "sha256": "5cf3915fe3b7996fe21fdd9722500bfb60cd6fe1be3b784bf33e4c0849cd5f22",
       "mode": "100644"
     },
     {
@@ -3501,7 +3511,7 @@
     },
     {
       "path": "desk/CHANGELOG.md",
-      "sha256": "2f16a31969e61b31b07cad3b9691f0bc5785a16cbd07d3cc4f97d612ad4c5893",
+      "sha256": "99f4cf2eeda00733c181d86287a9dbff78fd4b17e5b3f024d31ff1b1fc8279fc",
       "mode": "100644"
     },
     {
@@ -3511,12 +3521,12 @@
     },
     {
       "path": "desk/CUSTOMER-SUPPORT.md",
-      "sha256": "c367a3e5cccddb54c2ec6398edaea14eb08c625a94cca56d6660c0d7696bfc67",
+      "sha256": "612f5bf09e36dfe9cc619dd81f159e43144651ff038683ce158a3e0ccfe6a387",
       "mode": "100644"
     },
     {
       "path": "desk/INSTALL.md",
-      "sha256": "df397186319233c4bdc961a2e71e7625692d7fa214f8aff54254a7c0eca62603",
+      "sha256": "e70f793768933ff2284680a62eb3b0f1be67c444f5e465b39e7551ca43b0629d",
       "mode": "100644"
     },
     {
@@ -3526,7 +3536,7 @@
     },
     {
       "path": "desk/README.md",
-      "sha256": "36a48f23e03a29ff3d25ece117f2f4b386fc9b8b9a31f8280f3b37b40b927051",
+      "sha256": "60d193dfd231cb09f3c0ee93918ad2d6e5c7150bc59d77557bdd21fa10f04571",
       "mode": "100644"
     },
     {
@@ -3547,6 +3557,11 @@
     {
       "path": "desk/backend/Customers.mo",
       "sha256": "06d6d4dab684dfc015984e8b3c0a6abbc0584eeebe6ce800a1bae9755d7799fc",
+      "mode": "100644"
+    },
+    {
+      "path": "desk/backend/OpenMessaging.mo",
+      "sha256": "985d8d570abd5758a579a4490d377ae6af2a5385542a8ecdec3bbe986f639de2",
       "mode": "100644"
     },
     {
@@ -3571,17 +3586,17 @@
     },
     {
       "path": "desk/backend/backend.did",
-      "sha256": "b28d53528a154707ea5ecb18bcca01af4da8eb255df6b01f36c5547f26b30f1f",
+      "sha256": "b2c7ca5e97ad043a6c24ee48ebb38a2595c04fda3d2b6df10a5fecadef266daa",
       "mode": "100644"
     },
     {
       "path": "desk/backend/backend.most",
-      "sha256": "f1a3ef6f89c458e3e495761493b42dd221b582d7d2ccbb3bf6bb093c8c3dc105",
+      "sha256": "e55b147235287d532b1178406beba94e94fb1780003340fd456811d61781efe4",
       "mode": "100644"
     },
     {
       "path": "desk/backend/main.mo",
-      "sha256": "2055e65f0bb999e75a1b27d7cee8fdeefcc5281f90f859445a373cc3fb74654e",
+      "sha256": "6ac72a96545a4e4b04af3fded223488de76ab57e0f97dff1c6131a6815dffde9",
       "mode": "100644"
     },
     {
@@ -3691,7 +3706,7 @@
     },
     {
       "path": "desk/dist/CHANGELOG.md",
-      "sha256": "2f16a31969e61b31b07cad3b9691f0bc5785a16cbd07d3cc4f97d612ad4c5893",
+      "sha256": "99f4cf2eeda00733c181d86287a9dbff78fd4b17e5b3f024d31ff1b1fc8279fc",
       "mode": "100644"
     },
     {
@@ -3701,7 +3716,7 @@
     },
     {
       "path": "desk/dist/app.js",
-      "sha256": "a2966e4d48820f942f689ebeef806f0f142fe4f48b92a9680bcf0e75852eab04",
+      "sha256": "314952cd9dc3e04e1b1bcddf0ff725f3a2f02d16c0a52ee1a207b66d9174afe2",
       "mode": "100644"
     },
     {
@@ -3725,18 +3740,23 @@
       "mode": "100644"
     },
     {
+      "path": "desk/dist/customer-members.js",
+      "sha256": "9c42adc6cd726216da808a3fb3d347347da21faa8b163f7fb589d8c27699f3d2",
+      "mode": "100644"
+    },
+    {
       "path": "desk/dist/customer-privacy.js",
       "sha256": "14e67604c4c8fd838cb5e92e8324edea33e40d37cfa3b9d7c49d47a3f7fb1e7f",
       "mode": "100644"
     },
     {
       "path": "desk/dist/customer-projects.js",
-      "sha256": "c898051663c9d3bdbc78bdcdf20c6e367025af5b2ee9df7dc32eb34c31f615c9",
+      "sha256": "6f5b6aa92fa1458cacad6753cf37966d85e9c1af4a4a21ec3faed0ad8aab28dd",
       "mode": "100644"
     },
     {
       "path": "desk/dist/customer-support.html",
-      "sha256": "be188e665f6684b4b5234d35c6f0c09e14ffc653d0df5789160d822739c94d45",
+      "sha256": "4998dd40dc2c7f05c6c9e66d17a820ab9681ffcab96ad3e405ca9e49ea742d2b",
       "mode": "100644"
     },
     {
@@ -3766,12 +3786,12 @@
     },
     {
       "path": "desk/dist/idl.js",
-      "sha256": "bd2cb38b51c759e8258d6ddacafed8c7ba7f69a9d4b227920406999781cef7d1",
+      "sha256": "aa2cdeb2318e19677ce02b06fa2ec8506e06b78e5ca2dd61c954a743796a9272",
       "mode": "100644"
     },
     {
       "path": "desk/dist/index.html",
-      "sha256": "5dea5b053b19fb900a6e68f6488a2c454ff7f30672c52c67e949b1a8449d7bc6",
+      "sha256": "47d75a9153c49dcaf395475ba653e9134029604f69ad71079a9486d3e3826fcb",
       "mode": "100644"
     },
     {
@@ -3901,7 +3921,7 @@
     },
     {
       "path": "desk/dist/ticket-view.js",
-      "sha256": "c3204df222162da784ac5bbff78491bd57b4337107867542f515a79d83eee4ce",
+      "sha256": "7140c16319f14308f73916e2a1a2a23e256f7e1f68f376a45195c336de6caa5f",
       "mode": "100644"
     },
     {
@@ -3946,7 +3966,7 @@
     },
     {
       "path": "desk/mops.toml",
-      "sha256": "3a9a38e00a56bf33e148b937d5fcf15d9741d6c265ed919c73ce904c31a6285e",
+      "sha256": "de4c5c779820e79e7878ef2973e647f809ce703be064dbf3818f1634b70d37cc",
       "mode": "100644"
     },
     {
@@ -3971,7 +3991,7 @@
     },
     {
       "path": "desk/test/agent-bundle.stub.js",
-      "sha256": "efc1166bd56c53a924d6c844718caab96e67ad9d2853deff7a3dee7e7a3b3f52",
+      "sha256": "53b2e8487adaa2e2e2d48618d160bb33499810e457b2b9787d364fc8f2ca3c7f",
       "mode": "100644"
     },
     {
@@ -3991,7 +4011,7 @@
     },
     {
       "path": "desk/test/customer-projects.test.mjs",
-      "sha256": "421743da460ac1d984dbc1ec958081766c580d595c6941ea6da30011f49a6326",
+      "sha256": "4ff6a84510678beb64c4fe4de0fd93ee262f6c1ea69a19fc5dba0666643c1fb0",
       "mode": "100644"
     },
     {
@@ -4041,7 +4061,7 @@
     },
     {
       "path": "desk/test/run-smoke.sh",
-      "sha256": "9bcf1dd8fa268bbdb70f9ac20b9f3fac39e837cf719b482feb36ec094e8080f1",
+      "sha256": "e0b0ed66501b3dcf64f3c7e7414ba25b8f326b4c7e1ca83108aeda1a47168cef",
       "mode": "100755"
     },
     {
@@ -4051,7 +4071,7 @@
     },
     {
       "path": "desk/test/smoke.mjs",
-      "sha256": "e7944e9ab40731172214f711345c37bd4268df569022837ac21430c9e1e42050",
+      "sha256": "1ae64b523f7cc74bdd7e52d81dc55c3c36adc28ea7899835ddd73eddf72f82e9",
       "mode": "100644"
     },
     {
@@ -4091,7 +4111,7 @@
     },
     {
       "path": "docs/APP-PERMISSIONS.md",
-      "sha256": "b017233c427acc60358a00658fccba13876c8adaf782c26910e5a1aa57927c23",
+      "sha256": "9d9ac7fd8b28dbb7135460eab1af77262cfb7bf0a20234eefb0e95c67a10649f",
       "mode": "100644"
     },
     {
@@ -5621,7 +5641,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "715921621844ffef2b9cf64c101b3fd774b122e45dbd9db21bf8f01d374a7b5e",
+      "sha256": "0dc92784fc17d3b96cc308c8ad4ca8cf58e2fa01cc58b291e295ce9dd48ab935",
       "mode": "100644"
     },
     {
@@ -5761,7 +5781,7 @@
     },
     {
       "path": "tests/customer-support.test.mjs",
-      "sha256": "71c0b23ee6a1f7bec05cdfa35909399ce477c01efb09997299e6efc2656d4933",
+      "sha256": "fb2ba28ea635a98a2ce0ef7d4a377683f81bac169ee98bcde7ac59dc1a91c542",
       "mode": "100644"
     },
     {
@@ -5775,8 +5795,13 @@
       "mode": "100644"
     },
     {
+      "path": "tests/desk-open-messaging.test.mjs",
+      "sha256": "bd591d5bd7cd62b3c21def974a50f9fdceba166d6b61b439193a5a2ac80ae791",
+      "mode": "100644"
+    },
+    {
       "path": "tests/desk-slack.test.mjs",
-      "sha256": "7c0e0a5c4f828d18d93dbe2ea426e106d1729221f84827d98a3cc2f68056f752",
+      "sha256": "1d0308dc6268a51ac7fbe9ec4a6bbcf2f3e5d3aeee6b191b5559d8afc10e9e42",
       "mode": "100644"
     },
     {
@@ -5797,6 +5822,16 @@
     {
       "path": "tests/finance.test.mjs",
       "sha256": "b87710f7b3db07c787235dc3300068c06dbeb8a14e4f43a37c7eba5cd206a376",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/fixtures/open-messaging/Provider.mo",
+      "sha256": "fc06ae4dc29fa178423894229aea7980edcd80c3663e3fbaaeb536a25dc20650",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/fixtures/open-messaging/provider.mjs",
+      "sha256": "26b604a611d5eb02cf9a847e6bd379f06ccf08a846ad52824049882572f5ac40",
       "mode": "100644"
     },
     {
