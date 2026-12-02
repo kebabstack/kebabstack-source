@@ -115,7 +115,7 @@ as well as appearance. Existing apps are migrated through the
 `hub/dist/tokens.css`. Run `npm run design:build` and `npm run design:check` for
 standard changes. Keep source, generated docs, versions and changelogs aligned.
 
-OpenSaaS interoperability: Hub can use OpenTeam as an optional directory source. See the [setup and verified compatibility scope](docs/OPENTEAM.md). Authentication and Kebabstack roles remain Hub-managed; no OpenSaaS-wide certification is claimed.
+Hub can use OpenTeam for optional directory provisioning and for Internet Identity sign-in to an existing Hub person. An owner enables each independently. Okta SCIM and Okta SSO can continue during an OpenTeam sign-in pilot. See the [setup, account linking and migration guide](docs/OPENTEAM.md).
 
 Desk also includes an alpha [IT Workboard](docs/WORKBOARD.md) for project tasks, linked internal tickets and optional hardware sales, with existing Hub and source permissions.
 

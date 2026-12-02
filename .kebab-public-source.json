@@ -1,6 +1,6 @@
 {
   "format": "kebab-public-source-v1",
-  "sourceCommit": "287152857b5928068327b383cf56e969cced917d",
+  "sourceCommit": "b8323e72d91d5aaf8287328b540e839db32386ab",
   "historyIncluded": false,
   "marketplaceReady": false,
   "files": [
@@ -51,7 +51,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "af4586298bc4707c57ca41f94289976f8aa2aa159acdaddd818e56ab31f979e6",
+      "sha256": "8d3ce6670377f5c1f1ad47379aa3286045003e4c8509e56e10b132deaa4cbe26",
       "mode": "100644"
     },
     {
@@ -4161,7 +4161,7 @@
     },
     {
       "path": "docs/INSTALL.md",
-      "sha256": "037f1c556201f73554741ec2df88d8315a0c72537756825921c68fb24dc77a4a",
+      "sha256": "21afbd97f0d019b1c52abbb2ebed23ef595ad3ff71d2ee2b218325b85d2777ce",
       "mode": "100644"
     },
     {
@@ -4191,7 +4191,7 @@
     },
     {
       "path": "docs/OPENTEAM.md",
-      "sha256": "e7b9466c09f961c42798f77084fbad9a96c1bb0417b166d980757ece8921e470",
+      "sha256": "6f07b89eef42f83f08cee8161be535a3b9ea71874240ea44709a10de9fa26b6e",
       "mode": "100644"
     },
     {
@@ -4421,7 +4421,7 @@
     },
     {
       "path": "hub/CHANGELOG.md",
-      "sha256": "9137cefef5720f63e0c133e6fdaabe59f0fb8d5c9ac757c3fed9b6ac83e44dd2",
+      "sha256": "ab605e2e20f8150bffa9586ad29c7ba9956032df9ab4daaeeee4223fc18af052",
       "mode": "100644"
     },
     {
@@ -4455,23 +4455,28 @@
       "mode": "100644"
     },
     {
+      "path": "hub/backend/OpenTeamAuth.mo",
+      "sha256": "1d8f74cc4ed82deebc32c5a1999b276ff847061ff1d4ba818c62e8a04b62721b",
+      "mode": "100644"
+    },
+    {
       "path": "hub/backend/Rsa.mo",
       "sha256": "0857e55ee0b82784ff5a51f7ed67c3ab3e74c12093171455880e39b5031d3dac",
       "mode": "100644"
     },
     {
       "path": "hub/backend/backend.did",
-      "sha256": "1cee2456e3c867d31a067ec13e2671bccfb718f3b3852c0ccf0de1f582a3ee9e",
+      "sha256": "5b042878c622d2f75cfbed8c4a20c4702ed6f147356c768510c5f1e8b7105a7d",
       "mode": "100644"
     },
     {
       "path": "hub/backend/backend.most",
-      "sha256": "5221d473e847c5dea4b0d4779fa8b24853dc9faf03d5384f245fe942a1a230c6",
+      "sha256": "8bd3df4f26f1c629afd4f382a955d0b1bd2313efcb589712d3aba51c4bd1e248",
       "mode": "100644"
     },
     {
       "path": "hub/backend/main.mo",
-      "sha256": "57352bff642214b77e50daed67bad35ce743be441fee43a1a87b41c5cc229327",
+      "sha256": "473861d85cbf0aa94709e8947b6e2c369836279d060705aa6332db428ba0a6c7",
       "mode": "100644"
     },
     {
@@ -4481,7 +4486,7 @@
     },
     {
       "path": "hub/dist/CHANGELOG.md",
-      "sha256": "9137cefef5720f63e0c133e6fdaabe59f0fb8d5c9ac757c3fed9b6ac83e44dd2",
+      "sha256": "ab605e2e20f8150bffa9586ad29c7ba9956032df9ab4daaeeee4223fc18af052",
       "mode": "100644"
     },
     {
@@ -4896,12 +4901,12 @@
     },
     {
       "path": "hub/dist/index.html",
-      "sha256": "f7ac0316a1c01e2b54d066cc75da86bb6cbcca5135976d70d5cf8abee9f06c9a",
+      "sha256": "5c6b5cd5e40c2f65171ca21806572b66995c66c0ace57bc39da6b2dd86d7c9e5",
       "mode": "100644"
     },
     {
       "path": "hub/dist/openteam-compatibility.md",
-      "sha256": "e7b9466c09f961c42798f77084fbad9a96c1bb0417b166d980757ece8921e470",
+      "sha256": "6f07b89eef42f83f08cee8161be535a3b9ea71874240ea44709a10de9fa26b6e",
       "mode": "100644"
     },
     {
@@ -4966,7 +4971,7 @@
     },
     {
       "path": "hub/dist/sdk/VERSION",
-      "sha256": "1393f97b00d209dc91e661645d2390f3caaa1f3af803c2a3c98b58cc72ea228c",
+      "sha256": "e35eef5c76a89a6aa3795d7cbfa6a3f176a2445042e031368c7a12db52d1bb35",
       "mode": "100644"
     },
     {
@@ -4991,7 +4996,7 @@
     },
     {
       "path": "hub/dist/sdk/hub.did",
-      "sha256": "1cee2456e3c867d31a067ec13e2671bccfb718f3b3852c0ccf0de1f582a3ee9e",
+      "sha256": "5b042878c622d2f75cfbed8c4a20c4702ed6f147356c768510c5f1e8b7105a7d",
       "mode": "100644"
     },
     {
@@ -5061,7 +5066,7 @@
     },
     {
       "path": "hub/mops.toml",
-      "sha256": "3dc136ed94b019e877b5b9907dcf0aef1bfa6a34189e5e6dd43a1a07b0a83a6a",
+      "sha256": "b56d5b4feed2345cfbaaa7eb70fd6e789bb8c5bb6b7356a3869932f2b049e687",
       "mode": "100644"
     },
     {
@@ -5086,7 +5091,7 @@
     },
     {
       "path": "hub/test/auth-flow.mjs",
-      "sha256": "417b01f2af1375eac4df4b2fbf0f7da7b4a7acbf1427ec3ba68a47b49b99483e",
+      "sha256": "7af399a1214347593d48b063a9eb1031229fbf46d8e4ffdea29038f8dd99c44e",
       "mode": "100644"
     },
     {
@@ -5641,7 +5646,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "0dc92784fc17d3b96cc308c8ad4ca8cf58e2fa01cc58b291e295ce9dd48ab935",
+      "sha256": "799043fe9ea9455b4d970a67d2fb4cfe18f4cb80895e5efddeb0fcc3cbc6af63",
       "mode": "100644"
     },
     {
@@ -5836,7 +5841,17 @@
     },
     {
       "path": "tests/fixtures/openteam/Provider.mo",
-      "sha256": "ff889c931f56a58966a6b98b9e956695fcbcf1d7091daeac8c211c30e5191a7e",
+      "sha256": "3d41aee6149df0f3f8058f29df7996c403f5d67225d89574e0b4772731b96dd2",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/fixtures/openteam/browser-agent.mjs",
+      "sha256": "9efdba1e5e3e14e72e02c72f01c6d3c87a64917eaebe45ffb436ef88c5a76e02",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/fixtures/openteam/signin.mjs",
+      "sha256": "022e27a75bdbae5ae84df700821bed7858cfd211d51efecce62e5aad64aa6c24",
       "mode": "100644"
     },
     {
@@ -5927,6 +5942,16 @@
     {
       "path": "tests/oncall.test.mjs",
       "sha256": "3d62e1b81dc029f23c39885870b0c852fa12f714556e906866fa4d69ef745530",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/openteam-signin.test.mjs",
+      "sha256": "6003c307af96e361968bd13c5101cbdf249f6f42422f9fc217842b49ec10aab9",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/openteam-ticket-browser.mjs",
+      "sha256": "e0eaf80118a2d285ea7a665dffd52f42b330c4514ad4fcb5d69975d1fb8bfd45",
       "mode": "100644"
     },
     {

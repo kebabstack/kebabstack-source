@@ -246,6 +246,10 @@ Hub 0.31.0 and Desk 0.19.0 add supplemental project reporting grants. Upgrade bo
 
 Companies using OpenSaaS can configure Hub → Directory sync → OpenTeam. This is a read-only directory integration, independent of login. Follow the [OpenTeam setup and compatibility guide](OPENTEAM.md), preview conflicts before enabling, and keep existing sources until their ownership has been reconciled. No source is enabled by an upgrade.
 
+### Optional OpenTeam sign-in alongside Okta
+
+An owner can configure the company's OpenTeam backend as a sign-in provider while Okta continues to provision people and groups and to accept sign-ins. Employees and contractors link their existing Hub person once. Start with a ticket link, complete the link in the same browser tab, and check the original ticket and its permissions. Follow the [pilot instructions and Okta migration checks](OPENTEAM.md#openteam-sign-in).
+
 ### Hub console entry from connected apps
 
 The **Hub** button in shared navigation uses the person's global Hub role (Hub

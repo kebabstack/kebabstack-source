@@ -615,6 +615,26 @@ type Batch =
    events: vec Event;
    gap: bool;
  };
+type AuthResult =
+ record {
+   detail: text;
+   ok: bool;
+ };
+type AuthLogin =
+ record {
+   detail: text;
+   displayName: text;
+   email: text;
+   needsLink: bool;
+   ok: bool;
+   token: text;
+ };
+type AuthConfig =
+ record {
+   enabled: bool;
+   provider: opt principal;
+   revision: nat;
+ };
 type AssistantView =
  record {
    active: bool;
@@ -797,6 +817,8 @@ service : {
     }) query;
   amIAdmin: () -> (bool) query;
   applyOpenTeamSource: (id: nat, token: nat) -> (SyncResult);
+  approveOpenTeamLink: (memberId: text, pid: text, expectedRevision:
+   nat) -> (AuthResult);
   /// The person's menu as the assistant sees it: connector-bound app tiles the person may open, with the BACKEND canister to talk to.
   assistantApps: (token: text) ->
    (vec
@@ -1233,6 +1255,8 @@ service : {
                                        detail: text;
                                        ok: bool;
                                      });
+  linkOpenTeam: (memberId: text, code: text, oktaSession: text) ->
+   (AuthLogin);
   /// Admin view: open requests first-in-first-out, or the history newest first (300).
   listAccessRequests: (openOnly: bool) -> (vec AccessRequest) query;
   listAdmins: () ->
@@ -1453,6 +1477,13 @@ service : {
                           detail: text;
                           ok: bool;
                         });
+  openTeamAuthConfig: () -> (AuthConfig) query;
+  openTeamAuthLinks: () ->
+   (vec record {
+          linked: bool;
+          memberId: text;
+          pid: text;
+        }) query;
   operationsDisplayAdmin: () ->
    (record {
       canManage: bool;
@@ -1692,6 +1723,7 @@ service : {
                                ok: bool;
                              });
   revokeInvite: (email: text) -> (nat);
+  revokeOpenTeamLink: (memberId: text, expectedRevision: nat) -> (AuthResult);
   /// Owners: switch source 1 off (pushes refused; people already pushed stay).
   revokeScimToken: () -> (bool);
   /// End the caller's suite login now (Hub sign-out in passkey mode; SSO sign-out goes through ssoLogout).
@@ -1804,6 +1836,8 @@ service : {
       detail: text;
       ok: bool;
     });
+  setOpenTeamAuthConfig: (provider: opt principal, enabled: bool,
+   expectedRevision: nat) -> (AuthResult);
   setOpenTeamScope: (id: nat, expected: OpenTeamConfig, next:
    OpenTeamConfig) -> (record {
                          detail: text;
@@ -1849,6 +1883,7 @@ service : {
                              detail: text;
                              ok: bool;
                            });
+  signInOpenTeam: () -> (AuthLogin);
   /// PUBLIC: authorization-code exchange. Returns a session token on success.
   ssoExchange: (providerId: nat, code: text, redirectUri: text, codeVerifier:
    text) ->

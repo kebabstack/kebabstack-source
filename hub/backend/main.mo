@@ -1,5 +1,6 @@
 import Falcon "Falcon";
 import OpenTeam "OpenTeam";
+import OpenTeamAuth "OpenTeamAuth";
 import Displays "Displays";
 import Brand "Brand";
 import HubClient "../../sdk/motoko/src/lib";
@@ -121,7 +122,7 @@ persistent actor UserHub {
   /// The frontend shows it bottom-left with the changelog and warns when backend and frontend differ.
   /// `transient`: in a persistent actor every plain `let` is STABLE and keeps its first-install value across upgrades —
   /// a stable constant is frozen forever (that is how 0.8.1 kept reporting 0.8.0). Constants belong in `transient let`.
-  transient let BUILD_VERSION : Text = "0.48.0";
+  transient let BUILD_VERSION : Text = "0.49.0";
   /// stable since 0.8.0 and therefore frozen at "0.8.0"; kept only because a stable field cannot be dropped without a migration. Do not read.
   let HUB_VERSION : Text = "0.13.0";
   public query func version() : async Text { BUILD_VERSION };
@@ -1542,7 +1543,11 @@ persistent actor UserHub {
     // prune expired SSO sessions
     let doomed = List.empty<Text>();
     for ((t, s) in Map.entries(sessions)) if (now > s.expiresAt) List.add(doomed, t);
-    for (t in List.values(doomed)) ignore Map.delete(sessions, Text.compare, t);
+    for (t in List.values(doomed)) { sessions.remove(t); teamSessions.remove(t); oktaOrigins.remove(t) };
+    for ((digest, root) in teamParents.entries().toArray().values()) if (not sessions.containsKey(root)) teamParents.remove(digest);
+    for (t in teamSessions.keys().toArray().values()) if (not sessions.containsKey(t)) teamSessions.remove(t);
+    for (t in oktaOrigins.keys().toArray().values()) if (not sessions.containsKey(t)) oktaOrigins.remove(t);
+    for (code in teamAssistantCodes.keys().toArray().values()) if (not assistantCodes.containsKey(code)) teamAssistantCodes.remove(code);
     // prune expired, never-redeemed app tickets too (F18)
     let doomedT = List.empty<Text>();
     for ((t, tk) in Map.entries(tickets)) if (now > tk.expiresAt) List.add(doomedT, t);
@@ -4043,7 +4048,7 @@ persistent actor UserHub {
   func suiteSession(tok : Text) : ?Session {
     switch (Map.get(suiteTokens, Text.compare, tok)) {
       case null null;
-      case (?t) { if (Time.now() >= t.expiresAt or not connectors.containsKey(t.connId) or accessForConn(t.email, t.connId) != #active) null else ?{ email = t.email; displayName = t.displayName; provider = "suite"; createdAt = t.createdAt; expiresAt = t.expiresAt } };
+      case (?t) { if (not teamTokenValid(tok) or Time.now() >= t.expiresAt or not connectors.containsKey(t.connId) or accessForConn(t.email, t.connId) != #active) null else ?{ email = t.email; displayName = t.displayName; provider = "suite"; createdAt = t.createdAt; expiresAt = t.expiresAt } };
     };
   };
   // ---- suite login (0.40.0): one Hub sign-in, every tool ----
@@ -4074,7 +4079,7 @@ persistent actor UserHub {
     for ((t, l) in Map.entries(suiteLogins)) if (l.sessionKey == key and Time.now() < l.expiresAt) return { ok = true; token = t; expiresAt = l.expiresAt; detail = "" };
     if (tokenSeed == null) await initTokenSeed();
     if (portalSession(caller, sessionToken) == null) return { ok = false; token = ""; expiresAt = 0; detail = "session ended" };
-    let t = freshToken();
+    let t = teamDerived(sessionToken, freshToken());
     Map.add(suiteLogins, Text.compare, t, { email = s.email; displayName = s.displayName; sessionKey = key; createdAt = Time.now(); expiresAt = s.expiresAt });
     { ok = true; token = t; expiresAt = s.expiresAt; detail = "" };
   };
@@ -4090,7 +4095,7 @@ persistent actor UserHub {
     func fail(d : Text) : { ok : Bool; email : Text; displayName : Text; detail : Text; suiteToken : ?Text; id : ?Text } = { ok = false; email = ""; displayName = ""; detail = d; suiteToken = null; id = null };
     let conn = switch (connectorByPrincipal(caller)) { case (?c) c; case null return fail("caller is not a registered connector") };
     let l = switch (Map.get(suiteLogins, Text.compare, token)) { case (?l) l; case null return fail("unknown or expired suite login") };
-    if (Time.now() > l.expiresAt) { ignore Map.delete(suiteLogins, Text.compare, token); return fail("suite login expired") };
+    if (not teamTokenValid(token) or Time.now() >= l.expiresAt) { ignore Map.delete(suiteLogins, Text.compare, token); return fail("suite login expired") };
     switch (Text.stripStart(l.sessionKey, #text "sso:")) {
       case (?st) { switch (Map.get(sessions, Text.compare, st)) { case null { ignore Map.delete(suiteLogins, Text.compare, token); return fail("signed out of the Hub") }; case (?hs) { if (Time.now() >= hs.expiresAt) { ignore Map.delete(suiteLogins, Text.compare, token); return fail("Hub session expired") } } } };
       case null {};
@@ -4101,10 +4106,10 @@ persistent actor UserHub {
     };
     pruneSuiteTokens();
     if (tokenSeed == null) await initTokenSeed();
-    if (connectorByPrincipal(caller) != ?conn or accessForConn(l.email, conn.id) != #active or Map.get(suiteLogins, Text.compare, token) == null) return fail("access changed during sign-in");
+    if (connectorByPrincipal(caller) != ?conn or accessForConn(l.email, conn.id) != #active or not teamTokenValid(token) or Map.get(suiteLogins, Text.compare, token) != ?l) return fail("access changed during sign-in");
     journal("apps", "suite login redeemed for " # l.email # " by connector " # conn.name, caller);
-    let st = freshToken(); let nowS = Time.now();
-    Map.add(suiteTokens, Text.compare, st, { email = l.email; displayName = l.displayName; connId = conn.id; createdAt = nowS; expiresAt = nowS + SUITE_TTL_NS });
+    let st = teamDerived(token, freshToken()); let nowS = Time.now();
+    Map.add(suiteTokens, Text.compare, st, { email = l.email; displayName = l.displayName; connId = conn.id; createdAt = nowS; expiresAt = teamExpiry(st, nowS + SUITE_TTL_NS) });
     { ok = true; email = l.email; displayName = l.displayName; detail = ""; suiteToken = ?st; id = ?pidForEmail(l.email) };
   };
   /// Portal session OR suite token — for the read-only topbar calls only.
@@ -4123,7 +4128,7 @@ persistent actor UserHub {
   /// lane (tiles, tickets, notifications, avatar, requests) serves both.
   func portalSession(caller : Principal, tok : Text) : ?Session {
     if (tok != "") {
-      switch (sessions.get(tok)) { case (?s) { if (Time.now() >= s.expiresAt or accessOf(s.email) != #active) return null; return ?s }; case null return null };
+      switch (sessions.get(tok)) { case (?s) { if (not teamTokenValid(tok) or Time.now() >= s.expiresAt or accessOf(s.email) != #active) return null; return ?s }; case null return null };
     };
     if (Principal.isAnonymous(caller)) return null;
     switch (Map.get(principalLinks, Principal.compare, caller)) {
@@ -4158,6 +4163,262 @@ persistent actor UserHub {
     };
   };
   let sessionTtlNs : Int = 8 * 3600 * 1_000_000_000;
+
+  type AuthResult = { ok : Bool; detail : Text };
+  type AuthLogin = { ok : Bool; needsLink : Bool; token : Text; email : Text; displayName : Text; detail : Text };
+  type TeamSettings = { provider : ?Principal; enabled : Bool };
+  type AuthConfig = TeamSettings and { revision : Nat };
+  type AuthLink = { memberId : Text; pid : Text; caller : ?Principal; upstream : Text; generation : Nat };
+  type AuthSession = { memberId : Text; generation : Nat; revision : Nat };
+  type OktaOrigin = { pid : Text; id : Nat; issuer : Text; clientId : Text; proofTime : Nat; expiresAt : Nat };
+  var teamAuth : TeamSettings = { provider = null; enabled = false };
+  var teamAuthRevision = 0;
+  transient var teamConfigAttempt = 0;
+  var teamLinkRevision = 0;
+  let teamLinks = Map.empty<Text, AuthLink>();
+  let teamPersonIndex = Map.empty<Text, Text>();
+  let teamCallerIndex = Map.empty<Principal, Text>();
+  let teamSessions = Map.empty<Text, AuthSession>();
+  // A marked derived credential must resolve to its originating portal session. A missing
+  // receipt fails closed even after cleanup; existing unmarked Okta and passkey tokens keep their contract.
+  let teamParents = Map.empty<Text, Text>();
+  let teamAssistantCodes = Map.empty<Text, Text>(); // MCP connect codes have a fixed 64-hex wire format.
+  transient let teamChanges = Map.empty<Text, Nat>();
+  transient let teamEnrollmentTargets = Map.empty<Text, Principal>();
+  transient let teamEnrollmentPeople = Map.empty<Text, Principal>();
+  let oktaOrigins = Map.empty<Text, OktaOrigin>();
+  transient let teamAuthBusy = Map.empty<Principal, Bool>();
+  transient var teamAttemptWindow : Int = 0;
+  transient var teamAttempts = 0;
+  transient let teamAttemptsByCaller = Map.empty<Principal, Nat>();
+  func authFail(d : Text) : AuthLogin = { ok = false; needsLink = false; detail = d; token = ""; email = ""; displayName = "" };
+  func authResult(ok : Bool, detail : Text) : AuthResult = { ok; detail };
+  func activeTeamPerson(pid : Text) : ?Person {
+    let p = personOf(pid) ?? (return null);
+    if (p.sealedAt != 0 or pidForEmail(p.email) != pid or accessOf(p.email) != #active) return null;
+    ?p;
+  };
+  public query func openTeamAuthConfig() : async AuthConfig { { teamAuth with revision = teamAuthRevision } };
+  public shared ({caller}) func setOpenTeamAuthConfig(provider : ?Principal, enabled : Bool, expectedRevision : Nat) : async AuthResult {
+    if (not isOwnerRole(caller)) return authResult(false, "Hub owners only.");
+    if (expectedRevision != teamAuthRevision) return authResult(false, "Settings changed. Reload before editing.");
+    if (teamAuth.provider != null and provider != null and provider != teamAuth.provider) return authResult(false, "Disable and explicitly remove the current provider before selecting another.");
+    if (provider == null and teamAuth.enabled) return authResult(false, "Disable sign-in before removing the OpenTeam provider and its links.");
+    if (enabled and provider == null) return authResult(false, "Select an OpenTeam backend canister.");
+    let next = { provider; enabled };
+    // Even an idempotent disable cancels an earlier, still-pending enable probe.
+    teamConfigAttempt += 1;
+    let attempt = teamConfigAttempt;
+    if (next == teamAuth) return authResult(true, "Already configured.");
+    let revision = teamAuthRevision;
+    switch provider {
+      case (?p) {
+        let raw = Principal.toBlob(p).toArray();
+        if (raw.size() == 0 or raw[raw.size() - 1] != 1 or p == Principal.fromActor(UserHub)) return authResult(false, "Select an OpenTeam backend canister.");
+        if (enabled) try {
+          let api = OpenTeamAuth.service(p);
+          let info = await (with timeout = 20) api.team_info();
+          if (not OpenTeamAuth.supported(info)) return authResult(false, "Sign-in requires OpenTeam team-directory 2.31+ (major 2).");
+          let bindings = await (with timeout = 20) api.team_signin_bindings();
+          if (bindings.size() > 20_000) return authResult(false, "OpenTeam binding list exceeds the supported size.");
+        } catch (_) { return authResult(false, "OpenTeam provider could not be verified.") };
+      };
+      case null {};
+    };
+    if (not isOwnerRole(caller) or attempt != teamConfigAttempt or revision != teamAuthRevision) return authResult(false, "Settings or owner access changed. Reload.");
+    if (teamAuth.provider != provider) { teamLinks.clear(); teamPersonIndex.clear(); teamCallerIndex.clear() };
+    teamAuth := next;
+    teamAuthRevision += 1;
+    journal("sso", "OpenTeam sign-in configuration changed", caller);
+    authResult(true, "");
+  };
+  public shared query ({caller}) func openTeamAuthLinks() : async [{memberId : Text; pid : Text; linked : Bool}] {
+    assert isOwnerRole(caller);
+    teamLinks.values().map<AuthLink, {memberId : Text; pid : Text; linked : Bool}>(func l = { memberId = l.memberId; pid = l.pid; linked = l.caller != null }).toArray()
+  };
+  func validMemberId(id : Text) : Bool = id.size() > 0 and id.size() <= 200 and norm(id) == id and not Text.contains(id, #predicate(func(c) { c <= '\20' or c == '\7f' }));
+  public shared ({caller}) func approveOpenTeamLink(memberId : Text, pid : Text, expectedRevision : Nat) : async AuthResult {
+    if (not isOwnerRole(caller)) return authResult(false, "Hub owners only.");
+    if (expectedRevision != teamAuthRevision) return authResult(false, "OpenTeam provider settings changed. Reload the account list.");
+    if (teamAuth.provider == null or not validMemberId(memberId) or pid.size() > 200 or activeTeamPerson(pid) == null) return authResult(false, "Select a configured provider, an immutable member ID and an active Hub person.");
+    switch (teamLinks.get(memberId)) { case (?l) { if (l.pid == pid) return authResult(true, "Already recorded."); return authResult(false, "Revoke the existing assignment first.") }; case null {} };
+    if (teamPersonIndex.containsKey(pid) or teamLinks.size() >= 10_000) return authResult(false, "Hub person already assigned or link limit reached.");
+    teamLinkChanged(memberId);
+    teamLinks.add(memberId, { memberId; pid; caller = null; upstream = ""; generation = teamLinkRevision });
+    teamPersonIndex.add(pid, memberId);
+    journal("sso", "Approved an OpenTeam account link for Hub person " # pid, caller);
+    authResult(true, "");
+  };
+  public shared ({caller}) func revokeOpenTeamLink(memberId : Text, expectedRevision : Nat) : async AuthResult {
+    if (not isOwnerRole(caller)) return authResult(false, "Hub owners only.");
+    if (expectedRevision != teamAuthRevision) return authResult(false, "OpenTeam provider settings changed. Reload the account list.");
+    let l = teamLinks.get(memberId) ?? (return authResult(false, "Unknown link."));
+    teamLinkChanged(memberId);
+    teamPersonIndex.remove(l.pid);
+    switch (l.caller) { case (?p) teamCallerIndex.remove(p); case null {} };
+    teamLinks.remove(memberId);
+    journal("sso", "Revoked OpenTeam account link for Hub person " # l.pid, caller);
+    authResult(true, "");
+  };
+  func recentOkta(tok : Text) : ?Person {
+    let origin = oktaOrigins.get(tok) ?? (return null);
+    let nowS = Time.now() / 1_000_000_000;
+    if (nowS >= origin.expiresAt or origin.proofTime > nowS + 60 or nowS > origin.proofTime + 600) return null;
+    let p = ssoProviders.get(origin.id) ?? (return null);
+    if (not p.enabled or p.kind != "okta" or p.clientId != origin.clientId or p.issuer != origin.issuer) return null;
+    let s = sessions.get(tok) ?? (return null);
+    if (Time.now() >= s.expiresAt or Time.now() - s.createdAt > 600_000_000_000) return null;
+    let person = activeTeamPerson(pidForEmail(s.email)) ?? (return null);
+    if (person.pid != origin.pid or person.email != s.email) return null;
+    ?person
+  };
+  // The ingress caller is authenticated by the IC. Internet Identity yields a
+  // self-authenticating principal at the Hub origin; connector/anonymous callers cannot enroll.
+  func teamSignInCaller(caller : Principal) : Bool {
+    let raw = Principal.toBlob(caller).toArray();
+    raw.size() == 29 and raw[28] == 2
+  };
+  func teamBusyStart(caller : Principal) : Bool {
+    if (not teamSignInCaller(caller) or teamAuthBusy.containsKey(caller) or teamAuthBusy.size() >= 32) return false;
+    if (Time.now() - teamAttemptWindow >= 60_000_000_000) { teamAttemptWindow := Time.now(); teamAttempts := 0; teamAttemptsByCaller.clear() };
+    let attempted = teamAttemptsByCaller.get(caller) ?? 0;
+    if (teamAttempts >= 300 or attempted >= 12) return false;
+    teamAttempts += 1; teamAttemptsByCaller.add(caller, attempted + 1); teamAuthBusy.add(caller, true);
+    true
+  };
+  func teamLinkAvailable(caller : Principal, mid : Text, pid : Text, proof : ?Person) : Bool {
+    switch (principalLinks.get(caller)) { case (?e) { if (pidForEmail(e) != pid) return false }; case null {} };
+    if (teamCallerIndex.containsKey(caller)) return false;
+    switch (teamPersonIndex.get(pid)) { case (?other) { if (other != mid) return false }; case null {} };
+    switch (teamLinks.get(mid)) { case (?l) l.pid == pid and l.caller == null; case null proof != null and teamLinks.size() < 10_000 }
+  };
+  func teamLinkChanged(mid : Text) {
+    teamLinkRevision += 1;
+    if (teamAuthBusy.size() > 0) teamChanges.add(mid, teamLinkRevision)
+  };
+  func teamAuthDone(caller : Principal) {
+    teamAuthBusy.remove(caller);
+    if (teamAuthBusy.size() == 0) teamChanges.clear()
+  };
+  func teamRootValid(token : Text) : Bool {
+    let proof = teamSessions.get(token) ?? (return false);
+    if (not teamAuth.enabled or teamAuthRevision != proof.revision) return false;
+    let link = teamLinks.get(proof.memberId) ?? (return false);
+    let caller = link.caller ?? (return false);
+    if (link.generation != proof.generation) return false;
+    switch (principalLinks.get(caller)) { case (?e) { if (pidForEmail(e) != link.pid) return false }; case null {} };
+    let person = activeTeamPerson(link.pid) ?? (return false);
+    let session = sessions.get(token) ?? (return false);
+    session.email == person.email and Time.now() < session.expiresAt
+  };
+  func markedTeamToken(token : Text) : Bool = (token.size() == 66 or token.size() == 130) and Text.startsWith(token, #text "a1");
+  func teamOrigin(token : Text) : ?Text {
+    if (not markedTeamToken(token)) return null;
+    if (teamSessions.containsKey(token)) return ?token;
+    teamParents.get(sha256Hex(token))
+  };
+  func teamTokenValid(token : Text) : Bool {
+    if (not markedTeamToken(token)) return true;
+    let root = teamOrigin(token) ?? (return false);
+    teamRootValid(root)
+  };
+  func teamDerived(parent : Text, random : Text) : Text {
+    if (not markedTeamToken(parent)) return random;
+    let token = "a1" # random;
+    switch (teamOrigin(parent)) { case (?root) teamParents.add(sha256Hex(token), root); case null {} };
+    token
+  };
+  func teamExpiry(token : Text, normal : Int) : Int {
+    if (not markedTeamToken(token)) return normal;
+    let root = teamOrigin(token) ?? (return 0);
+    let session = sessions.get(root) ?? (return 0);
+    Int.min(normal, session.expiresAt)
+  };
+  func teamSessionIssue(l : AuthLink, p : Person, remote : OpenTeamAuth.Identity) : AuthLogin {
+    let now = Time.now();
+    let expiry = Int.min(now + 300_000_000_000, remote.until);
+    if (expiry <= now) return authFail("OpenTeam sign-in binding expired.");
+    let token = "a1" # freshToken();
+    var dn = p.email;
+    for (u in users.values()) if (u.email == p.email and directoryEligible(u) and effActive(u) and u.displayName != "") dn := u.displayName;
+    sessions.add(token, { email = p.email; displayName = dn; provider = "OpenTeam"; createdAt = now; expiresAt = expiry });
+    teamSessions.add(token, { memberId = l.memberId; generation = l.generation; revision = teamAuthRevision });
+    { ok = true; needsLink = false; token; email = p.email; displayName = dn; detail = "" }
+  };
+  func teamEnrollment(caller : Principal, memberId : Text, code : Text, oktaSession : Text) : async* AuthLogin {
+    let provider = teamAuth.provider ?? (return authFail("OpenTeam sign-in is disabled."));
+    let revision = teamAuthRevision;
+    let links = teamLinkRevision;
+    let proof = recentOkta(oktaSession);
+    let pending = teamLinks.get(memberId);
+    if (oktaSession != "" and proof == null) return authFail("Sign in with Okta again to verify your existing Hub account.");
+    let pid = switch (proof, pending) {
+      case (?p, _) p.pid;
+      case (null, ?l) { if (l.caller != null) return authFail("Account already linked. Use OpenTeam sign-in."); l.pid };
+      case _ return authFail("Enter the member ID preapproved by a Hub owner, or sign in with Okta.")
+    };
+    let mail = switch proof { case (?p) p.email; case null "" };
+    if (memberId != "" and not teamLinkAvailable(caller, memberId, pid, proof)) return authFail("This Hub account, member ID or passkey already has a different link.");
+    let api = OpenTeamAuth.service(provider);
+    let remote = switch (await OpenTeamAuth.read(api, memberId, mail)) { case (#ok who) who; case (#err d) return authFail(d) };
+    let mid = remote.memberId;
+    if (teamEnrollmentTargets.containsKey(mid) or teamEnrollmentPeople.containsKey(pid)) return authFail("An account link for this identity is already in progress.");
+    if (proof != null and remote.email != mail) return authFail("The verified Okta and OpenTeam addresses do not match. Contact a Hub owner.");
+    func stillAllowed() : Bool {
+      teamAuth.enabled and teamAuthRevision == revision and (teamChanges.get(mid) ?? 0) <= links and activeTeamPerson(pid) != null and recentOkta(oktaSession) == proof and teamLinkAvailable(caller, mid, pid, proof)
+    };
+    if (not stillAllowed()) return authFail("Account, proof or settings changed. Start again.");
+    teamEnrollmentTargets.add(mid, caller); teamEnrollmentPeople.add(pid, caller);
+    try {
+      if (tokenSeed == null) await initTokenSeed();
+      if (not stillAllowed() or Time.now() >= remote.until) return authFail("Account or verification changed. Start again.");
+      let redeemed = await (with timeout = 20) api.team_redeem_code(code, "kebabstack-hub");
+      if (not redeemed.ok or redeemed.memberId != mid) return authFail("The OpenTeam code was invalid or belonged to a different member. Request a new code.");
+      let fresh = switch (await OpenTeamAuth.read(api, mid, "")) { case (#ok who) who; case (#err d) return authFail(d # " Request a new code before trying again.") };
+      if (not stillAllowed() or fresh.upstream != remote.upstream or (proof != null and fresh.email != mail) or Time.now() >= fresh.until) return authFail("Account, sign-in binding or settings changed. Request a new code.");
+      let person = activeTeamPerson(pid) ?? (return authFail("Hub person is inactive."));
+      teamLinkChanged(mid);
+      let l : AuthLink = { memberId = mid; pid; caller = ?caller; upstream = fresh.upstream; generation = teamLinkRevision };
+      teamLinks.add(mid, l); teamPersonIndex.add(pid, mid); teamCallerIndex.add(caller, mid);
+      journal("sso", "Linked verified OpenTeam account for Hub person " # pid, caller);
+      teamSessionIssue(l, person, fresh)
+    } finally { teamEnrollmentTargets.remove(mid); teamEnrollmentPeople.remove(pid) }
+  };
+  public shared ({caller}) func linkOpenTeam(memberId : Text, code : Text, oktaSession : Text) : async AuthLogin {
+    if (not teamSignInCaller(caller) or not teamAuth.enabled or (memberId != "" and not validMemberId(memberId)) or code == "" or code.size() > 256 or oktaSession.size() > 256) return authFail("Check the member ID, code and OpenTeam configuration.");
+    if (oktaSession != "" and recentOkta(oktaSession) == null) return authFail("Sign in with Okta again to verify your existing Hub account.");
+    if (oktaSession == "" and not teamLinks.containsKey(memberId)) return authFail("Enter the member ID preapproved by a Hub owner, or sign in with Okta.");
+    if (not teamBusyStart(caller)) return authFail("Use your signed-in Hub passkey and retry after a minute if necessary.");
+    try { await* teamEnrollment(caller, memberId, code, oktaSession) }
+    catch (_) { authFail("Verification did not complete. Check your connection and request a fresh OpenTeam code.") }
+    finally { teamAuthDone(caller) }
+  };
+  public shared ({caller}) func signInOpenTeam() : async AuthLogin {
+    if (not teamAuth.enabled) return authFail("OpenTeam sign-in is disabled.");
+    let provider = teamAuth.provider ?? (return authFail("OpenTeam sign-in is unavailable."));
+    if (not teamSignInCaller(caller)) return authFail("Sign in with your Hub passkey.");
+    let missing = authFail("Link your OpenTeam account with this Hub passkey first.");
+    let mid = teamCallerIndex.get(caller) ?? (return { missing with needsLink = true });
+    let link = teamLinks.get(mid) ?? (return authFail("OpenTeam link was revoked."));
+    let revision = teamAuthRevision;
+    if (not teamBusyStart(caller)) return authFail("Use your signed-in Hub passkey and retry after a minute if necessary.");
+    try {
+      if (tokenSeed == null) await initTokenSeed();
+      let result = await OpenTeamAuth.read(OpenTeamAuth.service(provider), mid, "");
+      if (not teamAuth.enabled or revision != teamAuthRevision or teamLinks.get(mid) != ?link or link.caller != ?caller) return authFail("OpenTeam configuration or account link changed.");
+      func invalidate(d : Text) : AuthLogin {
+        teamLinkChanged(mid);
+        teamLinks.add(mid, { link with generation = teamLinkRevision });
+        authFail(d)
+      };
+      let remote = switch result { case (#ok who) who; case (#err d) return invalidate(d) };
+      if (remote.upstream != link.upstream) return invalidate("OpenTeam primary sign-in changed. Contact a Hub owner.");
+      let person = activeTeamPerson(link.pid) ?? (return authFail("Hub person is inactive."));
+      switch (principalLinks.get(caller)) { case (?e) { if (pidForEmail(e) != link.pid) return authFail("This passkey belongs to another Hub account.") }; case null {} };
+      teamSessionIssue(link, person, remote)
+    } catch (_) { authFail("OpenTeam could not be verified. Retry when available.") }
+    finally { teamAuthDone(caller) }
+  };
 
   func ssoUrls(p : SsoProvider) : { auth : Text; token : Text; userinfo : Text } {
     if (p.kind == "google") {
@@ -4356,6 +4617,14 @@ persistent actor UserHub {
     let tok = freshToken();
     let now = Time.now();
     if (ssoProviders.get(providerId) != ?p or not p.enabled or accessOf(email) != #active or now / 1_000_000_000 >= expS) return fail("provider or account changed during sign-in");
+    if (p.kind == "okta") {
+      // Some Okta tenants omit auth_time. Their signed iat bounds proof age; when the
+      // provider reports an actual authentication time, require that evidence to be fresh too.
+      let authTime = jwtNat(claims, "auth_time");
+      if (jwtField(claims, "auth_time") == null or (switch authTime { case (?t) t <= iatS + 60 and t <= now / 1_000_000_000 + 60; case null false })) {
+        oktaOrigins.add(tok, { pid = pidForEmail(email); id = providerId; issuer = p.issuer; clientId = p.clientId; proofTime = Nat.min(iatS, authTime ?? iatS); expiresAt = expS })
+      }
+    };
     Map.add(sessions, Text.compare, tok, { email; displayName = dn; provider = p.name; createdAt = now; expiresAt = now + sessionTtlNs });
     journal("sso", "login OK: " # email # " via " # p.name, Principal.fromText("2vxsx-fae"));
     { ok = true; token = tok; email; displayName = dn; detail = "" };
@@ -4367,7 +4636,7 @@ persistent actor UserHub {
     switch (Map.get(sessions, Text.compare, token)) {
       case null null;
       case (?s) {
-        if (Time.now() > s.expiresAt) return null;
+        if (not teamTokenValid(token) or Time.now() >= s.expiresAt) return null;
         ?{ email = s.email; displayName = s.displayName; provider = s.provider; expiresAt = s.expiresAt; active = accessOf(s.email) == #active; id = pidForEmail(s.email) };
       };
     };
@@ -4375,6 +4644,7 @@ persistent actor UserHub {
 
   public shared func ssoLogout(token : Text) : async Bool {
     ignore Map.delete(sessions, Text.compare, token);
+    oktaOrigins.remove(token); teamSessions.remove(token);
     revokeSuiteLoginsFor("sso:" # token); // one sign-out ends every tool's automatic sign-in
     true;
   };
@@ -4737,7 +5007,7 @@ persistent actor UserHub {
     if (boundCid != 0 and accessForConn(s.email, boundCid) != #active) return { ok = false; ticket = ""; url = ""; detail = "this app is not available to you" };
     if (tileHidden(appId)) return { ok = false; ticket = ""; url = ""; detail = "this app is off the menu right now" };
     if (tokenSeed == null) await initTokenSeed();
-    let t = freshToken();
+    let t = teamDerived(sessionToken, freshToken());
     // Authorization and the destination can change while the seed is requested (first call only).
     if (portalSession(caller, sessionToken) == null or accessForConn(s.email, boundCid) != #active or connectorOfTile(appId) != boundCid or appLinks.get(appId) != ?app or tileHidden(appId)) return { ok = false; ticket = ""; url = ""; detail = "access or app configuration changed — try again" };
     Map.add(tickets, Text.compare, t, { email = s.email; displayName = s.displayName; appId; expiresAt = Time.now() + ticketTtlNs });
@@ -4753,7 +5023,7 @@ persistent actor UserHub {
       case null { { ok = false; email = ""; displayName = ""; detail = "unknown or already used ticket"; suiteToken = null; id = null } };
       case (?tk) {
         ignore Map.delete(tickets, Text.compare, ticket);
-        if (Time.now() > tk.expiresAt) return { ok = false; email = ""; displayName = ""; detail = "ticket expired"; suiteToken = null; id = null };
+        if (not teamTokenValid(ticket) or Time.now() >= tk.expiresAt) return { ok = false; email = ""; displayName = ""; detail = "ticket expired or revoked"; suiteToken = null; id = null };
         // binding gate: a tile bound to a connector only hands its tickets to that canister
         let bound = connectorOfTile(tk.appId);
         if (bound == 0 or not appLinks.containsKey(tk.appId)) return { ok = false; email = ""; displayName = ""; detail = "this ticket has no registered app binding"; suiteToken = null; id = null };
@@ -4770,10 +5040,10 @@ persistent actor UserHub {
         // the suite token: the same bell, menu and identity inside the app — read-only, 12 h
         pruneSuiteTokens();
         if (tokenSeed == null) await initTokenSeed();
-        let st = freshToken();
-        if (connectorByPrincipal(caller) != ?conn or connectorOfTile(tk.appId) != conn.id or accessForConn(tk.email, conn.id) != #active) return { ok = false; email = ""; displayName = ""; detail = "access was revoked while signing in"; suiteToken = null; id = null };
+        let st = teamDerived(ticket, freshToken());
+        if (not teamTokenValid(ticket) or Time.now() >= tk.expiresAt or connectorByPrincipal(caller) != ?conn or connectorOfTile(tk.appId) != conn.id or accessForConn(tk.email, conn.id) != #active) return { ok = false; email = ""; displayName = ""; detail = "access was revoked while signing in"; suiteToken = null; id = null };
         let nowS = Time.now();
-        Map.add(suiteTokens, Text.compare, st, { email = tk.email; displayName = tk.displayName; connId = conn.id; createdAt = nowS; expiresAt = nowS + SUITE_TTL_NS });
+        Map.add(suiteTokens, Text.compare, st, { email = tk.email; displayName = tk.displayName; connId = conn.id; createdAt = nowS; expiresAt = teamExpiry(st, nowS + SUITE_TTL_NS) });
         { ok = true; email = tk.email; displayName = tk.displayName; detail = ""; suiteToken = ?st; id = ?pidForEmail(tk.email) };
       };
     };
@@ -6448,7 +6718,7 @@ persistent actor UserHub {
 
   func assistantKey(token : Text) : Text = sha256Hex(token);
   func assistantOf(token : Text) : ?Assistant {
-    if (not assistantsOn or token == "") return null;
+    if (not assistantsOn or token == "" or not teamTokenValid(token)) return null;
     switch (Map.get(assistants, Text.compare, assistantKey(token))) {
       case (?a) { if (a.revokedAt != 0 or Time.now() > a.expiresAt or accessOf(a.email) != #active) null else ?a };
       case null null;
@@ -6485,6 +6755,7 @@ persistent actor UserHub {
     List.clear(old);
     for ((c, ac) in Map.entries(assistantCodes)) if (ac.email == s.email) List.add(old, c);
     for (c in List.values(old)) ignore Map.delete(assistantCodes, Text.compare, c);
+    if (markedTeamToken(sessionToken)) teamAssistantCodes.add(code, sessionToken);
     Map.add(assistantCodes, Text.compare, code, { email = s.email; displayName = s.displayName; expiresAt = Time.now() + ASSISTANT_CODE_TTL_NS });
     journal("assistant", "connect code minted by " # s.email, caller);
     { ok = true; code = Principal.toText(Principal.fromActor(UserHub)) # "." # code; detail = "" };
@@ -6548,15 +6819,17 @@ persistent actor UserHub {
     for (part in Text.split(code, #char '.')) code := part; // accept "<canister>.<code>" and the bare code
     let ac = switch (Map.get(assistantCodes, Text.compare, code)) { case (?x) x; case null return fail("unknown or already used code — mint a new one in the hub menu") };
     ignore Map.delete(assistantCodes, Text.compare, code);
-    if (Time.now() > ac.expiresAt) return fail("the code expired (10 minutes) — mint a new one in the hub menu");
+    let root = teamAssistantCodes.get(code) ?? "";
+    teamAssistantCodes.remove(code);
+    if (not teamTokenValid(root) or Time.now() > ac.expiresAt) return fail("the code expired (10 minutes) — mint a new one in the hub menu");
     if (accessOf(ac.email) != #active) return fail("account inactive");
     if (liveAssistantsOf(ac.email) >= 10) return fail("this person already has 10 connected assistants — disconnect one in the hub menu first");
-    let token = hex(await ic00.raw_rand()) # hex(await ic00.raw_rand());
-    if (not assistantsOn or accessOf(ac.email) != #active) return fail("access changed while connecting");
+    let token = teamDerived(root, hex(await ic00.raw_rand()) # hex(await ic00.raw_rand()));
+    if (not teamTokenValid(root) or Time.now() >= ac.expiresAt or not assistantsOn or accessOf(ac.email) != #active) return fail("access changed while connecting");
     if (liveAssistantsOf(ac.email) >= 10) return fail("this person already has 10 connected assistants — disconnect one in the Hub menu");
     var lbl = norm(clientName); if (lbl == "") lbl := "assistant";
     if (lbl.size() > 60) { var cut = ""; var i = 0; for (c in lbl.chars()) { if (i < 60) cut #= Char.toText(c); i += 1 }; lbl := cut };
-    let a : Assistant = { id = nextAssistantId; email = ac.email; client = lbl; createdAt = Time.now(); expiresAt = Time.now() + ASSISTANT_TOKEN_TTL_NS; lastUsedAt = 0; revokedAt = 0; uses = 0 };
+    let a : Assistant = { id = nextAssistantId; email = ac.email; client = lbl; createdAt = Time.now(); expiresAt = teamExpiry(token, Time.now() + ASSISTANT_TOKEN_TTL_NS); lastUsedAt = 0; revokedAt = 0; uses = 0 };
     nextAssistantId += 1;
     Map.add(assistants, Text.compare, assistantKey(token), a); // the token itself is never stored
     journal("assistant", "assistant \"" # lbl # "\" connected for " # ac.email # " (30 days, revocable in the menu)", SYSTEM_PRINCIPAL);
@@ -6610,7 +6883,7 @@ persistent actor UserHub {
     if (boundCid == 0 or not connectors.containsKey(boundCid)) return { ok = false; ticket = ""; url = ""; detail = "this tile has no registered app binding" };
     if (accessForConn(a.email, boundCid) != #active) return { ok = false; ticket = ""; url = ""; detail = "this app is not available to you" };
     if (tileHidden(tileId)) return { ok = false; ticket = ""; url = ""; detail = "this app is off the menu right now" };
-    let t = hex(await ic00.raw_rand());
+    let t = teamDerived(token, hex(await ic00.raw_rand()));
     if (assistantOf(token) == null or accessForConn(a.email, boundCid) != #active or connectorOfTile(tileId) != boundCid or appLinks.get(tileId) != ?app or tileHidden(tileId)) return { ok = false; ticket = ""; url = ""; detail = "access changed while minting" };
     var name = a.email;
     for ((_, u) in Map.entries(users)) if (u.email == a.email and u.displayName != "") name := u.displayName;
@@ -7087,7 +7360,9 @@ persistent actor UserHub {
     if (mine >= OIDC_MAX_CODES_PER_PERSON and oldestK != "") ignore Map.delete(oidcCodes, Text.compare, oldestK);
     if (Map.size(oidcCodes) >= OIDC_MAX_CODES) return { ok = false; code = ""; redirectUri = ""; iss = ""; detail = "too many sign-ins in flight — try again shortly" };
     let sub = await* subFor(s.email);
-    let code = await* randomHex(32);
+    let random = await* randomHex(32);
+    if (portalSession(caller, sessionToken) == null or oidcByClientId(c.clientId) != ?c or accessForConn(s.email, c.cid) != #active) return { ok = false; code = ""; redirectUri = ""; iss = ""; detail = "Session, app or permission changed." };
+    let code = teamDerived(sessionToken, random);
     // stored under its hash: a state dump yields no live codes
     Map.add(oidcCodes, Text.compare, sha256Hex(code), { cid = c.cid; redirectUri = ru; nonce = r.nonce; challenge = r.codeChallenge; email = s.email; sub; provider = s.provider; scope = r.scope; authTime = Time.now(); expiresAt = Time.now() + OIDC_CODE_TTL });
     if (c.consent == "once") recordConsent(c.cid, s.email);
@@ -7164,7 +7439,7 @@ persistent actor UserHub {
     let tok = if (raw == "") "" else sha256Hex(raw);
     if (tok == "") return { status_code = 401; headers = oidcHeaders([("WWW-Authenticate", "Bearer")]); body = Text.encodeUtf8(""); upgrade = null };
     let t = switch (Map.get(oidcTokens, Text.compare, tok)) { case (?t) t; case null return { status_code = 401; headers = oidcHeaders([("WWW-Authenticate", "Bearer error=\"invalid_token\"")]); body = Text.encodeUtf8("{\"error\":\"invalid_token\"}"); upgrade = null } };
-    if (oidcNow() > t.expiresAt) { ignore Map.delete(oidcTokens, Text.compare, tok); return { status_code = 401; headers = oidcHeaders([("WWW-Authenticate", "Bearer error=\"invalid_token\"")]); body = Text.encodeUtf8("{\"error\":\"invalid_token\",\"error_description\":\"expired\"}"); upgrade = null } };
+    if (not teamTokenValid(raw) or oidcNow() >= t.expiresAt) { ignore Map.delete(oidcTokens, Text.compare, tok); return { status_code = 401; headers = oidcHeaders([("WWW-Authenticate", "Bearer error=\"invalid_token\"")]); body = Text.encodeUtf8("{\"error\":\"invalid_token\",\"error_description\":\"expired\"}"); upgrade = null } };
     if (accessForConn(t.email, t.cid) != #active) { ignore Map.delete(oidcTokens, Text.compare, tok); return { status_code = 401; headers = oidcHeaders([("WWW-Authenticate", "Bearer error=\"invalid_token\"")]); body = Text.encodeUtf8("{\"error\":\"invalid_token\",\"error_description\":\"access revoked\"}"); upgrade = null } };
     oidcJson(200, "{" # oidcClaims(t.cid, t.email, t.sub) # "}");
   };
@@ -7184,10 +7459,11 @@ persistent actor UserHub {
     let self = Principal.fromActor(UserHub);
     if (not c.enabled) return oidcErr(401, "invalid_client", "client disabled");
     if (not c.isPublic) { if (secret == "" or sha256Hex(secret) != c.secretHash) { oidcJournalOnce("badsecret#" # Nat.toText(c.cid), 600 * 1_000_000_000, "oidc", "token request for " # c.clientId # " with a wrong client secret", self); return oidcErr(401, "invalid_client", "bad client secret") } };
-    let code = sha256Hex(field(fs, "code"));
+    let rawCode = field(fs, "code");
+    let code = sha256Hex(rawCode);
     let grant = switch (Map.get(oidcCodes, Text.compare, code)) { case (?g) g; case null { oidcJournalOnce("badcode#" # Nat.toText(c.cid), 600 * 1_000_000_000, "oidc", "token request for " # c.clientId # " with an unknown or already used code", self); return oidcErr(400, "invalid_grant", "unknown or already used code") } };
     ignore Map.delete(oidcCodes, Text.compare, code); // single use, whatever happens next
-    if (oidcNow() > grant.expiresAt) return oidcErr(400, "invalid_grant", "code expired");
+    if (not teamTokenValid(rawCode) or oidcNow() >= grant.expiresAt) return oidcErr(400, "invalid_grant", "code expired");
     if (grant.cid != c.cid) { oidcJournalOnce("wrongclient#" # Nat.toText(c.cid), 600 * 1_000_000_000, "oidc", "token request for " # c.clientId # " with a code issued to another client", self); return oidcErr(400, "invalid_grant", "code was issued to a different client") };
     if (field(fs, "redirect_uri") != "" and field(fs, "redirect_uri") != grant.redirectUri) return oidcErr(400, "invalid_grant", "redirect_uri mismatch");
     let v = field(fs, "code_verifier");
@@ -7204,12 +7480,15 @@ persistent actor UserHub {
     let nowS = oidcNow() / 1_000_000_000;
     let claims = oidcClaims(c.cid, grant.email, grant.sub);
     let amr = if (grant.provider == "passkey") "[\"passkey\"]" else "[\"fed\"]"; // fed = federated company SSO (Okta/Google) session
-    let payload = "{\"iss\":\"" # oidcIssuer() # "\",\"aud\":\"" # c.clientId # "\",\"iat\":" # Int.toText(nowS) # ",\"exp\":" # Int.toText(nowS + OIDC_IDTOKEN_TTL) # ",\"auth_time\":" # Int.toText(grant.authTime / 1_000_000_000) # ",\"amr\":" # amr # (if (grant.nonce != "") ",\"nonce\":\"" # jsonEsc(grant.nonce) # "\"" else "") # "," # claims # "}";
+    let payload = "{\"iss\":\"" # oidcIssuer() # "\",\"aud\":\"" # c.clientId # "\",\"iat\":" # Int.toText(nowS) # ",\"exp\":" # Int.toText(teamExpiry(rawCode, (nowS + OIDC_IDTOKEN_TTL) * 1_000_000_000) / 1_000_000_000) # ",\"auth_time\":" # Int.toText(grant.authTime / 1_000_000_000) # ",\"amr\":" # amr # (if (grant.nonce != "") ",\"nonce\":\"" # jsonEsc(grant.nonce) # "\"" else "") # "," # claims # "}";
     let idToken = switch (await* signJwt(c.alg, payload)) { case (?t) t; case null return oidcErr(503, "temporarily_unavailable", "signing key not ready") };
     if (Map.size(oidcTokens) >= OIDC_MAX_TOKENS) { oidcSweep(); if (Map.size(oidcTokens) >= OIDC_MAX_TOKENS) return oidcErr(503, "temporarily_unavailable", "too many live sessions — try again later") };
-    let access = await* randomHex(32);
-    Map.add(oidcTokens, Text.compare, sha256Hex(access), { cid = c.cid; email = grant.email; sub = grant.sub; scope = grant.scope; expiresAt = oidcNow() + OIDC_TOKEN_TTL });
-    oidcJson(200, "{\"access_token\":\"" # access # "\",\"token_type\":\"Bearer\",\"expires_in\":3600,\"scope\":\"" # jsonEsc(grant.scope) # "\",\"id_token\":\"" # idToken # "\"}");
+    let random = await* randomHex(32);
+    if (not teamTokenValid(rawCode) or oidcNow() >= grant.expiresAt or oidcByClientId(c.clientId) != ?c or accessForConn(grant.email, c.cid) != #active) return oidcErr(400, "invalid_grant", "Sign-in or app access changed.");
+    let access = teamDerived(rawCode, random);
+    let expiresAt = teamExpiry(rawCode, oidcNow() + OIDC_TOKEN_TTL);
+    Map.add(oidcTokens, Text.compare, sha256Hex(access), { cid = c.cid; email = grant.email; sub = grant.sub; scope = grant.scope; expiresAt });
+    oidcJson(200, "{\"access_token\":\"" # access # "\",\"token_type\":\"Bearer\",\"expires_in\":" # Int.toText((expiresAt - oidcNow()) / 1_000_000_000) # ",\"scope\":\"" # jsonEsc(grant.scope) # "\",\"id_token\":\"" # idToken # "\"}");
   };
 
   // checks every 5 minutes whether any connection is due (and prunes expired

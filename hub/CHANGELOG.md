@@ -1,5 +1,10 @@
 # Changelog — kebab-stack hub
 
+## [0.49.0] — 2026-12-02
+
+- Owners can enable OpenTeam sign-in alongside Okta. Employees and contractors can link an existing Hub person once using Internet Identity, an OpenTeam onboarding code and a fresh Okta sign-in or an owner-approved pairing. Subsequent sign-ins open their existing apps and tickets.
+- OpenTeam authentication is independent of directory imports. Owners can revoke a pairing and retain Okta provisioning, Okta sign-in and existing console passkeys. The operator guide covers account ownership, group dependencies and the checks required before retiring Okta.
+
 ## [0.48.0] — 2026-11-18
 
 - Bring the app directory and its search closer to the top of the employee workspace. Give app cards a consistent label edge and keep favourites reachable by keyboard.

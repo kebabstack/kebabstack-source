@@ -19,6 +19,10 @@
 <link rel="stylesheet" href="./updates.css">
 <script>try{if(localStorage.getItem("ks-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
 <style>
+  #login.ot-enrolling #ssoButtons, #login.ot-enrolling .auth-divider, #login.ot-enrolling #loginBtn, #login.ot-enrolling .auth-intro, #login.ot-enrolling .lhint, #login.ot-enrolling:not(.is-waiting) #loginTitle { display:none; }
+  #otLoginPanel input { width:100%; }
+  #otLoginPanel button { margin:4px 4px 4px 0; }
+  #otLoginOptions { margin-top:10px; }
   #openTeamSources { overflow-wrap: anywhere; }
   #openTeamSources .row > label { flex: 1 1 240px; min-width: 0; }
   #openTeamSources .row input, #openTeamSources textarea { width: 100%; }
@@ -240,6 +244,23 @@
       <h1 id="loginTitle">Welcome back.</h1><h1 class="auth-waiting">Company sign-in</h1>
       <p class="auth-intro">Choose how you’d like to sign in.</p>
       <div id="ssoButtons"></div>
+      <div class="auth-ready hidden" id="otLoginOptions">
+        <button type="button" class="auth-provider" id="otLoginStart"><span aria-hidden="true">O</span><span><b>OpenTeam</b><small>Continue with your OpenTeam membership</small></span><span class="auth-arrow" aria-hidden="true">→</span></button>
+      </div>
+      <section class="auth-ready hidden" id="otLoginPanel" aria-labelledby="otLoginTitle">
+        <h2 id="otLoginTitle" tabindex="-1">Sign in with OpenTeam</h2>
+        <p class="kv" id="otLoginHelp"></p>
+        <div id="otLoginProof"></div>
+        <form id="otLoginForm" class="hidden">
+          <p class="kv" id="otLoginCodeHelp">In OpenTeam, open My account and generate an onboarding code. Return to this tab to enter it.</p>
+          <label for="otLoginMemberId" id="otLoginMemberLabel">OpenTeam member ID</label>
+          <input id="otLoginMemberId" name="openTeamMemberId" type="text" maxlength="200" autocomplete="off" spellcheck="false">
+          <label for="otLoginCode">OpenTeam onboarding code</label>
+          <input id="otLoginCode" name="onboardingCode" type="password" required maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="otLoginCodeHelp">
+          <div class="btnrow"><button type="submit" class="primary" id="otLoginSubmit">Connect and sign in</button></div>
+        </form>
+        <button type="button" id="otLoginCancel" class="auth-retry">Back to sign-in options</button>
+      </section>
       <div class="auth-divider">or use your passkey</div>
       <button id="loginBtn" class="lbtn" disabled="">Continue with a passkey</button>
       <div class="auth-progress" role="status" aria-live="polite"><span class="auth-progress-dot" aria-hidden="true"></span><span id="authProgress">Preparing your sign-in options…</span></div>
@@ -1316,6 +1337,30 @@ icp canister call backend setHub '("<span id="bkHubId"></span>")' -e ic</div>
         <details class="card disclosure"><summary>Setup instructions</summary><div class="warnbox">Okta: Applications → Create App Integration → OIDC → Single-Page Application; Grant type Authorization Code (PKCE); Sign-in redirect URI = the URI above; assign the users/groups who may sign in. Google: Cloud Console → OAuth client (Web application) → same redirect URI.
 Who can actually log in is decided by the hub either way: only synced, ACTIVE users pass. Okta dashboard tile: set the Okta app’s Initiate login URI to &lt;this hub&gt;/?ssostart=&lt;ID&gt; (the ID column here).</div></details>
       </div>
+      <section class="card hidden" id="otAdmin" aria-labelledby="otAdminTitle">
+        <h3 id="otAdminTitle">OpenTeam sign-in</h3>
+        <p class="kv">Employees and contractors can link their Hub passkey to an active OpenTeam membership. Hub keeps each person’s existing app access.</p>
+        <form id="otAdminConfig">
+          <label for="otAdminProvider">OpenTeam backend canister ID</label>
+          <input id="otAdminProvider" required spellcheck="false" autocomplete="off">
+          <label><input type="checkbox" id="otAdminEnabled"> Offer OpenTeam on the sign-in page</label>
+          <p class="kv">Switching this off pauses OpenTeam access and keeps the links for later.</p>
+          <div class="btnrow"><button class="primary" type="submit">Save OpenTeam sign-in</button><button type="button" id="otAdminRemove" class="hidden">Remove directory and links</button></div>
+        </form>
+        <details id="otAdminLinks" class="disclosure hidden"><summary>Approve or revoke a member link</summary>
+          <p class="kv">Use this when a person cannot verify through Okta. Check that both IDs belong to the same person. They will still enter an OpenTeam onboarding code.</p>
+          <form id="otAdminApproval">
+            <div class="row"><div><label for="otAdminMember">OpenTeam member ID</label><input id="otAdminMember" required maxlength="200" autocomplete="off"></div>
+              <div><label for="otAdminPerson">Hub person ID</label><input id="otAdminPerson" required maxlength="200" autocomplete="off"></div></div>
+            <p class="kv">Find the Hub person ID on the person’s record in <a href="#/people">People</a>.</p>
+            <button type="submit">Approve link</button>
+          </form>
+          <div id="otAdminSearchBox" class="hidden"><label for="otAdminSearch">Find a member or Hub person ID</label><input id="otAdminSearch" type="search" autocomplete="off"></div>
+          <div id="otAdminRows"></div>
+        </details>
+        <p id="otAdminStatus" class="status" role="status" aria-live="polite"></p>
+        <button id="otAdminRetry" type="button" class="hidden">Reload OpenTeam settings</button>
+      </section>
       </div><!-- /spane sso -->
       <div class="spane" data-spane="admins">
       <div class="card">
@@ -1377,7 +1422,7 @@ Who can actually log in is decided by the hub either way: only synced, ACTIVE us
 
 <script>
 const BACKEND_CANISTER_ID = "__BACKEND_CANISTER_ID__";
-const HUB_VERSION = "0.48.0"; // written by hub/tools/sync-sdk.py from hub/mops.toml — do not edit by hand
+const HUB_VERSION = "0.49.0"; // written by hub/tools/sync-sdk.py from hub/mops.toml — do not edit by hand
 const IC_HOST = "https://icp0.io";
 const II_URL = "https://identity.internetcomputer.org";
 
@@ -1450,6 +1495,9 @@ const idlFactory = ({ IDL }) => {
   const ConnView = IDL.Record({ activeCount: IDL.Nat, baseUrl: IDL.Text, clientId: IDL.Text, enabled: IDL.Bool, hookPath: IDL.Text, id: IDL.Nat, jwk: IDL.Text, kind: IDL.Text, lastSync: IDL.Opt(SyncStat), name: IDL.Text, syncing: IDL.Bool, tokenMask: IDL.Text, userCount: IDL.Nat });
   const Case = IDL.Record({ desk: IDL.Text, dueAt: IDL.Opt(IDL.Int), key: IDL.Text, person: IDL.Text, revision: IDL.Int, state: IDL.Text, ticket: IDL.Nat, url: IDL.Text });
   const Batch = IDL.Record({ cursor: IDL.Nat, events: IDL.Vec(Event), gap: IDL.Bool });
+  const AuthResult = IDL.Record({ detail: IDL.Text, ok: IDL.Bool });
+  const AuthLogin = IDL.Record({ detail: IDL.Text, displayName: IDL.Text, email: IDL.Text, needsLink: IDL.Bool, ok: IDL.Bool, token: IDL.Text });
+  const AuthConfig = IDL.Record({ enabled: IDL.Bool, provider: IDL.Opt(IDL.Principal), revision: IDL.Nat });
   const AssistantView = IDL.Record({ active: IDL.Bool, client: IDL.Text, createdAt: IDL.Int, email: IDL.Text, expiresAt: IDL.Int, id: IDL.Nat, lastUsedAt: IDL.Int, uses: IDL.Nat });
   const Approval = IDL.Variant({ denied: IDL.Null, invalid: IDL.Null, limit: IDL.Null, missing: IDL.Null, ok: IDL.Nat });
   const AppPermissionView = IDL.Record({ canManage: IDL.Bool, checkedAt: IDL.Int, configured: IDL.Bool, enforced: IDL.Bool, id: IDL.Nat, name: IDL.Text, people: IDL.Vec(PermissionPerson), policy: Policy, revision: IDL.Nat, roles: IDL.Vec(Role), status: IDL.Opt(Status) });
@@ -1471,6 +1519,7 @@ const idlFactory = ({ IDL }) => {
     aiInfo: IDL.Func([], [IDL.Record({ apps: IDL.Vec(IDL.Record({ calls: IDL.Nat, fetches: IDL.Nat, hasLane: IDL.Bool, id: IDL.Nat, lastCall: IDL.Int, lastFetch: IDL.Int, name: IDL.Text })), keyHint: IDL.Text, model: IDL.Text, on: IDL.Bool, provider: IDL.Text, setAt: IDL.Int, url: IDL.Text, visionModel: IDL.Text })], ["query"]),
     amIAdmin: IDL.Func([], [IDL.Bool], ["query"]),
     applyOpenTeamSource: IDL.Func([IDL.Nat, IDL.Nat], [SyncResult], []),
+    approveOpenTeamLink: IDL.Func([IDL.Text, IDL.Text, IDL.Nat], [AuthResult], []),
     assistantApps: IDL.Func([IDL.Text], [IDL.Vec(IDL.Record({ canisterId: IDL.Text, name: IDL.Text, note: IDL.Text, tileId: IDL.Nat, url: IDL.Text }))], ["query"]),
     assistantDisconnect: IDL.Func([IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     assistantPeople: IDL.Func([IDL.Text, IDL.Text], [IDL.Vec(IDL.Record({ department: IDL.Text, displayName: IDL.Text, email: IDL.Text, groups: IDL.Vec(IDL.Text), id: IDL.Text, title: IDL.Text }))], ["query"]),
@@ -1551,6 +1600,7 @@ const idlFactory = ({ IDL }) => {
     kitchenSetTileIcon: IDL.Func([IDL.Nat, IDL.Vec(IDL.Nat8), IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     kitchenSetTileIconFor: IDL.Func([IDL.Text, IDL.Vec(IDL.Nat8), IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     linkMyPrincipal: IDL.Func([IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
+    linkOpenTeam: IDL.Func([IDL.Text, IDL.Text, IDL.Text], [AuthLogin], []),
     listAccessRequests: IDL.Func([IDL.Bool], [IDL.Vec(AccessRequest)], ["query"]),
     listAdmins: IDL.Func([], [IDL.Vec(IDL.Record({ name: IDL.Text, principal: IDL.Text, role: IDL.Text }))], ["query"]),
     listAppLinks: IDL.Func([], [IDL.Vec(AppLinkView)], ["query"]),
@@ -1589,6 +1639,8 @@ const idlFactory = ({ IDL }) => {
     oidcPrepareKeys: IDL.Func([], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     oidcPreview: IDL.Func([IDL.Text, IDL.Text, IDL.Text], [IDL.Record({ consented: IDL.Bool, detail: IDL.Text, displayName: IDL.Text, email: IDL.Text, name: IDL.Text, ok: IDL.Bool, shares: IDL.Vec(IDL.Text) })], ["query"]),
     oidcRotateKey: IDL.Func([], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
+    openTeamAuthConfig: IDL.Func([], [AuthConfig], ["query"]),
+    openTeamAuthLinks: IDL.Func([], [IDL.Vec(IDL.Record({ linked: IDL.Bool, memberId: IDL.Text, pid: IDL.Text }))], ["query"]),
     operationsDisplayAdmin: IDL.Func([], [IDL.Record({ canManage: IDL.Bool, displays: IDL.Vec(View) })], ["query"]),
     operationsDisplayApprove: IDL.Func([IDL.Text, IDL.Text, IDL.Vec(IDL.Nat), IDL.Nat], [Approval], []),
     operationsDisplayApproveWithOptions: IDL.Func([IDL.Text, IDL.Text, IDL.Vec(IDL.Nat), IDL.Nat, Options], [Approval], []),
@@ -1646,6 +1698,7 @@ const idlFactory = ({ IDL }) => {
     revokeAssistantOf: IDL.Func([IDL.Nat], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     revokeGrant: IDL.Func([IDL.Nat], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     revokeInvite: IDL.Func([IDL.Text], [IDL.Nat], []),
+    revokeOpenTeamLink: IDL.Func([IDL.Text, IDL.Nat], [AuthResult], []),
     revokeScimToken: IDL.Func([], [IDL.Bool], []),
     revokeSuiteLogin: IDL.Func([IDL.Text], [IDL.Bool], []),
     rotateOidcSecret: IDL.Func([IDL.Nat], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool, secret: IDL.Text })], []),
@@ -1676,6 +1729,7 @@ const idlFactory = ({ IDL }) => {
     setMyAvatar: IDL.Func([IDL.Text, IDL.Vec(IDL.Nat8)], [IDL.Bool], []),
     setNotifSlackPref: IDL.Func([IDL.Text, IDL.Bool], [IDL.Bool], []),
     setOidcOrigins: IDL.Func([IDL.Text, IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
+    setOpenTeamAuthConfig: IDL.Func([IDL.Opt(IDL.Principal), IDL.Bool, IDL.Nat], [AuthResult], []),
     setOpenTeamScope: IDL.Func([IDL.Nat, OpenTeamConfig, OpenTeamConfig], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     setPersonRole: IDL.Func([IDL.Text, IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     setScimSourceEnabled: IDL.Func([IDL.Nat, IDL.Bool], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
@@ -1687,6 +1741,7 @@ const idlFactory = ({ IDL }) => {
     setUserKinds: IDL.Func([IDL.Vec(IDL.Text), IDL.Text], [IDL.Nat], []),
     setUserProfile: IDL.Func([IDL.Text, IDL.Vec(IDL.Tuple(IDL.Text, IDL.Text))], [IDL.Bool], []),
     setVault: IDL.Func([IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
+    signInOpenTeam: IDL.Func([], [AuthLogin], []),
     ssoExchange: IDL.Func([IDL.Nat, IDL.Text, IDL.Text, IDL.Text], [IDL.Record({ detail: IDL.Text, displayName: IDL.Text, email: IDL.Text, ok: IDL.Bool, token: IDL.Text })], []),
     ssoKeysTransform: IDL.Func([TransformArgs], [HttpResponsePayload], ["query"]),
     ssoLogout: IDL.Func([IDL.Text], [IDL.Bool], []),
@@ -3182,6 +3237,163 @@ const REDIRECT_URI = location.origin + "/";
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const randStr = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, (b) => ("0" + b.toString(16)).slice(-2)).join(""); };
 
+// OpenTeam membership is proved by its provider. The Hub passkey signs this
+// browser's requests at the same canonical Hub origin as ordinary passkey login.
+let otJourney = null, otProvider = "", otDiscovery = 0;
+const otTime = 10 * 60 * 1000;
+const otProviderOf = config => config?.enabled && config.provider?.[0] ? config.provider[0].toText() : "";
+function otEnrolling() { return !!otJourney; }
+function otPaint() {
+  const active = !!otJourney, allowed = !!otProvider && !sessionStorage.getItem("ks-invite") && !consoleRequested() && window._setup?.setupDone !== false;
+  $("login").classList.toggle("ot-enrolling", active);
+  $("otLoginOptions").classList.toggle("hidden", active || !allowed);
+  $("otLoginPanel").classList.toggle("hidden", !active);
+  $("otLoginStart").disabled = loginBusy || !authClient;
+  $("login").classList.toggle("has-providers", allowed || (window._ssoProvs || []).length > 0);
+}
+async function otDiscover() {
+  const generation = ++otDiscovery;
+  try {
+    const config = await handoffCall(anonBackend.openTeamAuthConfig());
+    if (generation !== otDiscovery) return;
+    otProvider = otProviderOf(config);
+  } catch (_) {
+    if (generation !== otDiscovery) return;
+    otProvider = "";
+  }
+  otPaint();
+}
+async function otSignedActor(allowPrompt, expected = "") {
+  const client = authClient || (authClient = await preparePasskey());
+  if (!await handoffCall(client.isAuthenticated())) {
+    if (!allowPrompt) throw Error("Sign in with your Hub passkey again.");
+    await new Promise((resolve, reject) => {
+      Promise.resolve(client.login({
+        identityProvider: II_URL, maxTimeToLive: 8n * 3600n * 1000000000n,
+        ...(CANONICAL_ORIGIN && location.origin !== CANONICAL_ORIGIN ? { derivationOrigin: CANONICAL_ORIGIN } : {}),
+        onSuccess: resolve, onError: () => reject(Error("Passkey sign-in closed. Choose OpenTeam to try again."))
+      })).catch(reject);
+    });
+  }
+  const identity = client.getIdentity(), principal = identity.getPrincipal().toText();
+  if (principal === "2vxsx-fae" || (expected && principal !== expected)) throw Error("Your Hub passkey changed. Start OpenTeam sign-in again.");
+  const agent = await handoffCall(HttpAgent.create({host:IC_HOST,identity}));
+  return {api:Actor.createActor(idlFactory,{agent,canisterId:BACKEND_CANISTER_ID}),principal};
+}
+function otDropProof() {
+  const token = otJourney?.proof;
+  if (otJourney) { otJourney.proof = ""; otJourney.provedAt = 0; }
+  if (token) Promise.resolve(anonBackend.ssoLogout(token)).catch(()=>{});
+}
+function otReset() {
+  sessionStorage.removeItem("ks-ot-enrollment");
+  otDropProof();
+  otJourney = null;
+  $("otLoginForm").reset();
+  otPaint();
+}
+function otChoices(message) {
+  if (!otJourney) return;
+  const providers = (window._ssoProvs || []).filter(provider => provider.kind === "okta");
+  $("otLoginHelp").textContent = message || (providers.length ? "To connect this passkey, verify your existing Hub account with Okta or use a link approved by a Hub owner." : "Ask a Hub owner to approve your member link, then enter an OpenTeam onboarding code.");
+  $("otLoginForm").classList.add("hidden");
+  $("otLoginProof").replaceChildren();
+  for (const provider of providers) {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.dataset.provider = String(provider.id); btn.textContent = "Verify with " + provider.name.replace(/^sign in with\s+/i,"");
+    btn.onclick = () => ssoStart(Number(provider.id), true);
+    $("otLoginProof").append(btn);
+  }
+  const approved = document.createElement("button");
+  approved.id = "otLoginApproved"; approved.type = "button"; approved.textContent = "I have an owner-approved link";
+  approved.onclick = () => { otDropProof(); otCodeForm(); };
+  $("otLoginProof").append(approved);
+}
+function otCodeForm() {
+  const approved = !otJourney.proof;
+  $("otLoginHelp").textContent = approved ? "Enter the OpenTeam member ID your Hub owner approved." : "Your Okta account is verified. Use an OpenTeam code to finish linking your Hub passkey.";
+  $("otLoginProof").replaceChildren();
+  $("otLoginForm").classList.remove("hidden");
+  $("otLoginMemberLabel").textContent = approved ? "OpenTeam member ID" : "OpenTeam member ID (optional for a unique work email)";
+  $("otLoginMemberId").required = approved;
+  (approved ? $("otLoginMemberId") : $("otLoginCode")).focus();
+}
+async function otSessionStamp(token) {
+  const bytes = Uint8Array.from(token, c=>c.charCodeAt(0));
+  return b64u(await crypto.subtle.digest("SHA-256", bytes));
+}
+async function otStore(result, principal, provider, expectedToken) {
+  const stamp = await otSessionStamp(result.token);
+  if (sessionStorage.getItem("ks-signout") || localStorage.getItem("uh-sso-token") !== expectedToken) throw Error("Your Hub account changed in another tab. Start sign-in again.");
+  localStorage.setItem("uh-openteam-login", JSON.stringify({stamp,principal,provider,issued:Date.now()}));
+  localStorage.setItem("uh-sso-token", result.token);
+}
+async function otFinish(result, flow) {
+  if (flow !== otJourney) return;
+  await otStore(result, flow.principal, flow.provider, flow.previous);
+  otReset();
+  portalMode = "sso";
+  await loginLand();
+  await showPortal({email:result.email,displayName:result.displayName,active:true,provider:"OpenTeam"}, true);
+}
+async function otEnter(saved = null) {
+  if ((!saved && loginBusy) || !otProvider) return;
+  const flow = {provider:otProvider,previous:localStorage.getItem("uh-sso-token")};
+  otJourney = flow;
+  loginWait("Verifying your Hub passkey for OpenTeam…");
+  try {
+    const signed = await otSignedActor(!saved,saved?.principal || "");
+    if (flow !== otJourney) return;
+    flow.principal = signed.principal;
+    const r = await handoffCall(signed.api.signInOpenTeam());
+    if (flow !== otJourney) return;
+    if (r.ok) { await otFinish(r, flow); return; }
+    if (!r.needsLink) throw Error(r.detail || "OpenTeam could not verify your membership. Try again.");
+    sessionStorage.setItem("ks-ot-enrollment", JSON.stringify({principal:flow.principal,provider:flow.provider,at:Date.now(),previousStamp:await otSessionStamp(flow.previous || "")}));
+    await renderSsoButtons();
+    if (flow !== otJourney) return;
+    loginSettle("Choose how to connect your OpenTeam membership.");
+    otChoices(saved ? "Your link is unfinished. Verify again with Okta or use an owner-approved link." : ""); otPaint(); $("otLoginTitle").focus();
+  } catch (error) { if (flow === otJourney) { otReset(); loginFailure(error.message || "Could not verify your OpenTeam sign-in."); await renderSsoButtons(); } }
+};
+$("otLoginStart").onclick = () => otEnter();
+async function otResumeEnrollment() {
+  const raw = sessionStorage.getItem("ks-ot-enrollment");
+  if (!raw) return false;
+  try {
+    const saved = JSON.parse(raw);
+    if (!saved?.principal || !saved.provider || !Number.isFinite(saved.at) || saved.at > Date.now() || Date.now()-saved.at >= otTime ||
+        saved.previousStamp !== await otSessionStamp(localStorage.getItem("uh-sso-token") || "")) throw Error("Your previous OpenTeam link expired or the Hub account changed. Start again.");
+    await otDiscover();
+    if (saved.provider !== otProvider) throw Error("The OpenTeam directory changed. Start again.");
+    await otEnter(saved); return true;
+  } catch (error) {
+    otReset(); await otRecovery(error.message || "Could not resume OpenTeam enrollment."); return true;
+  }
+}
+$("otLoginCancel").onclick = () => { otReset(); loginSettle(); $("otLoginStart").focus(); };
+$("otLoginForm").onsubmit = async event => {
+  event.preventDefault();
+  const flow = otJourney;
+  if (!flow || loginBusy) return;
+  const member = $("otLoginMemberId").value.trim(), code = $("otLoginCode").value.trim();
+  if (!code || (!member && !flow.proof)) { loginFailure("Enter the requested OpenTeam member ID and onboarding code."); return; }
+  if (flow.proof && Date.now()-flow.provedAt >= otTime) { otDropProof(); $("otLoginCode").value = ""; otChoices("Your Okta verification expired. Verify again to continue."); return; }
+  loginWait("Checking the OpenTeam membership and your Hub account…");
+  $("otLoginCode").value = "";
+  try {
+    const signed = await otSignedActor(false,flow.principal);
+    const current = otProviderOf(await handoffCall(anonBackend.openTeamAuthConfig()));
+    if (current !== flow.provider) throw Error("The configured OpenTeam directory changed. Start sign-in again.");
+    if (flow !== otJourney) return;
+    const result = await handoffCall(signed.api.linkOpenTeam(member,code,flow.proof || ""));
+    if (flow !== otJourney) return;
+    if (result.ok) { await otFinish(result,flow); return; }
+    loginFailure(result.detail || "The accounts could not be linked. Check your member ID and generate a new code if needed.");
+    $("otLoginCode").focus();
+  } catch (error) { if (flow === otJourney) { loginFailure(error.message || "Hub could not confirm the link. Choose OpenTeam again to check its status."); } }
+};
+
 async function renderSsoButtons() {
   try {
     const provs = await handoffCall(anonBackend.listSsoProvidersPublic());
@@ -3190,7 +3402,7 @@ async function renderSsoButtons() {
       const name = String(p.name).replace(/^sign in with\s+/i, "");
       return `<button class="auth-provider" data-provider="${Number(p.id)}"><span aria-hidden="true">${esc(name.slice(0,1).toUpperCase())}</span><span><b>${esc(name)}</b><small>Continue with your company account</small></span><span class="auth-arrow" aria-hidden="true">→</span></button>`;
     }).join("");
-    $("login").classList.toggle("has-providers", provs.length > 0);
+    otPaint();
     $("ssoButtons").querySelectorAll("button").forEach(b => { b.disabled = loginBusy; b.onclick = () => ssoStart(Number(b.dataset.provider)); });
     return true;
   } catch (e) {
@@ -3200,7 +3412,7 @@ async function renderSsoButtons() {
   }
 }
 
-window.ssoStart = async (id) => {
+window.ssoStart = async (id, openTeamProof = false) => {
   if (loginBusy) return false;
   const p = (window._ssoProvs || []).find((x) => Number(x.id) === Number(id));
   if (!p) { loginFailure("This sign-in option is unavailable. Please reload."); return false; }
@@ -3209,12 +3421,18 @@ window.ssoStart = async (id) => {
     const verifier = randStr(48);
     const challenge = b64u(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
     const state = randStr(16);
-    sessionStorage.setItem("uh-pkce", JSON.stringify({ id: Number(p.id), verifier, state }));
+    let openTeam;
+    if (openTeamProof) {
+      if (p.kind !== "okta" || !otJourney?.principal) throw Error("Choose OpenTeam again.");
+      openTeam = {provider:otJourney.provider, principal:otJourney.principal, previousStamp:await otSessionStamp(otJourney.previous || ""), started:Date.now()};
+    }
+    sessionStorage.setItem("uh-pkce", JSON.stringify({ id:Number(p.id), verifier, state, openTeam }));
     const url = new URL(p.authUrl);
     if (url.protocol !== "https:") throw new Error("The company sign-in address must use HTTPS.");
     const params = { client_id: p.clientId, response_type: "code", scope: "openid profile email", redirect_uri: REDIRECT_URI, state, nonce: challenge, code_challenge: challenge, code_challenge_method: "S256" };
     for (const [k,v] of Object.entries(params)) url.searchParams.set(k,v);
     if (p.kind === "google") url.searchParams.set("prompt", "select_account");
+    if (openTeamProof) url.searchParams.set("prompt","login");
     location.assign(url.href);
     return true;
   } catch (e) {
@@ -3233,13 +3451,37 @@ async function ssoHandleRedirect() {
   ["code","state","error","error_description","error_uri","session_state"].forEach(k => clean.searchParams.delete(k));
   history.replaceState(null, "", clean.pathname + clean.search + clean.hash);
   if (!saved || !saved.state || qs.get("state") !== saved.state || !Number.isSafeInteger(saved.id) || typeof saved.verifier !== "string") {
+    if (saved?.openTeam) otReset();
     loginFailure("This sign-in attempt has expired or belongs to another tab. Please start again."); return false;
   }
-  if (qs.has("error")) { loginFailure("Company sign-in was cancelled or refused. You can try again or choose another sign-in method."); return false; }
+  if (qs.has("error")) { if (saved.openTeam) otReset(); loginFailure("Company sign-in was cancelled or refused. You can try again or choose another sign-in method."); return false; }
   loginWait("Verifying your company account…");
   try {
     const r = await handoffCall(anonBackend.ssoExchange(BigInt(saved.id), qs.get("code"), REDIRECT_URI, saved.verifier));
     if (!r.ok) { loginFailure(r.detail || "Company sign-in was not accepted. Please try again."); return false; }
+    if (saved.openTeam) {
+      const attempt = saved.openTeam;
+      let accepted = false;
+      try {
+        const previous = localStorage.getItem("uh-sso-token");
+        if (!Number.isFinite(attempt.started) || attempt.started > Date.now() || Date.now()-attempt.started >= otTime || await otSessionStamp(previous || "") !== attempt.previousStamp) throw Error("This OpenTeam verification expired or your Hub account changed. Start again.");
+        const [signed,config] = await Promise.all([otSignedActor(false,attempt.principal),handoffCall(anonBackend.openTeamAuthConfig())]);
+        otProvider = otProviderOf(config);
+        if (!otProvider || !attempt.principal || otProvider !== attempt.provider) throw Error("The OpenTeam sign-in configuration changed. Start again.");
+        otJourney = {principal:signed.principal,provider:otProvider,previous,proof:r.token,provedAt:Date.now()};
+        accepted = true;
+        await renderSsoButtons();
+        loginSettle("Enter your OpenTeam onboarding code.");
+        otPaint(); otCodeForm();
+        return true;
+      } catch (error) {
+        otReset(); loginFailure(error.message || "Could not verify the original Hub passkey. Start again.");
+        return false;
+      } finally {
+        if (!accepted) Promise.resolve(anonBackend.ssoLogout(r.token)).catch(()=>{});
+      }
+    }
+    localStorage.removeItem("uh-openteam-login");
     localStorage.setItem("uh-sso-token", r.token);
     await loginLand();
     await showPortal({ email: r.email, displayName: r.displayName, provider: "", active: true }, true);
@@ -3271,10 +3513,12 @@ async function clearSuiteLogin() {
 }
 function beginWorkspaceSignOut() {
   sessionStorage.setItem("ks-signout", "1");
+  sessionStorage.removeItem("ks-ot-enrollment");
   if (sessionStorage.getItem("ks-signout-sso") !== null) return;
   const current = localStorage.getItem("uh-sso-token");
   sessionStorage.setItem("ks-signout-sso", current || "");
   if (current) localStorage.removeItem("uh-sso-token");
+  localStorage.removeItem("uh-openteam-login");
 }
 function preparePasskey() {
   return handoffCall(AuthClient.create({ idleOptions: { disableIdle: true, disableDefaultIdleCallback: true } }));
@@ -3739,8 +3983,17 @@ async function showPortal(u, newCompanySession = false) {
   // Normal workspace sessions keep checking active status. Handoffs return above.
   clearInterval(portalPoller);
   portalPoller = setInterval(async () => { // live status: deactivation kills the session view
+    if (portalMode === "sso" && localStorage.getItem("uh-openteam-login")) {
+      try { await otRenew(pTok()); }
+      catch (error) { await otRecovery(error.message || "OpenTeam could not verify your membership. Try again."); return; }
+    }
     const s = opt(await pActor().portalWhoami(pTok()));
-    if (!s) { ssoSignOut(); return; }
+    if (!s) {
+      if (portalMode === "sso" && await otOwnsToken(pTok())) {
+        await otRecovery("Your OpenTeam session ended. Sign in again to verify your current access.");
+      } else ssoSignOut();
+      return;
+    }
     showPortalData(s);
     refreshNotifications();
   }, 60000);
@@ -3763,9 +4016,46 @@ function ssoSignOut() {
 var portalMode = "sso"; // var: the jsdom smoke flips it to "passkey" so pActor() hits the fake backend
 const pTok = () => (portalMode === "passkey" ? "" : (localStorage.getItem("uh-sso-token") || ""));
 const pActor = () => (portalMode === "passkey" ? backend : anonBackend);
+// Only renew a session issued through this OpenTeam flow. Provider display
+// labels are editable and ordinary company sign-ins must keep their own rules.
+async function otOwnsToken(token) {
+  if (!token) return false;
+  try {
+    const mark = JSON.parse(localStorage.getItem("uh-openteam-login") || "null");
+    return !!mark?.principal && mark.stamp === await otSessionStamp(token);
+  } catch (_) { return false; }
+}
+async function otRenew(token) {
+  const saved = localStorage.getItem("uh-openteam-login");
+  if (!saved) return token;
+  let mark;
+  try { mark = JSON.parse(saved); } catch (_) { return token; }
+  if (!mark?.principal || !mark.provider || !Number.isFinite(mark.issued) || Date.now()-mark.issued < 4 * 60 * 1000 || mark.stamp !== await otSessionStamp(token)) return token;
+  const [signed,config] = await Promise.all([otSignedActor(false,mark.principal),handoffCall(anonBackend.openTeamAuthConfig())]);
+  if (!mark.provider || otProviderOf(config) !== mark.provider) throw Error("OpenTeam sign-in is unavailable. Choose another method or contact your Hub owner.");
+  const r = await handoffCall(signed.api.signInOpenTeam());
+  if (localStorage.getItem("uh-sso-token") !== token) throw Error("Your Hub account changed in another tab. Reload to continue.");
+  if (!r.ok) throw Error(r.detail || "OpenTeam could not renew your membership. Sign in again.");
+  await otStore(r,mark.principal,mark.provider,token);
+  void ensureSuiteLogin(true);
+  return r.token;
+}
+async function otRecovery(message) {
+  clearInterval(portalPoller);
+  for (const id of ["layout","portal","handoff"]) $(id).classList.add("hidden");
+  $("login").classList.remove("hidden"); $("login").inert = false;
+  try { authClient ||= await preparePasskey(); } catch (_) {}
+  void renderSsoButtons(); void otDiscover();
+  loginFailure(message);
+}
+
 async function ssoResume(jumping = false) {
-  const t = localStorage.getItem("uh-sso-token");
+  let t = localStorage.getItem("uh-sso-token");
   if (!t) return false;
+  if (localStorage.getItem("uh-openteam-login")) {
+    try { t = await otRenew(t); }
+    catch (error) { await otRecovery(error.message || "OpenTeam could not verify your membership. Try again."); return true; }
+  }
   if (jumping) loginState(true, "Checking your company session…");
   let s;
   try { s = opt(await handoffCall(anonBackend.ssoWhoami(t))); }
@@ -3776,7 +4066,13 @@ async function ssoResume(jumping = false) {
     return true;
   }
   if (localStorage.getItem("uh-sso-token") !== t) throw new Error("Your Hub sign-in changed. Reload to continue.");
-  if (!s) { localStorage.removeItem("uh-sso-token"); return false; }
+  if (!s) {
+    if (await otOwnsToken(t)) {
+      await otRecovery("Your OpenTeam session ended. Choose a sign-in method to continue.");
+      return true;
+    }
+    localStorage.removeItem("uh-sso-token"); return false;
+  }
   await showPortal(s);
   return true;
 }
@@ -3848,7 +4144,92 @@ $("brandRemove").onclick = async () => {
 let alCache = [];
 async function refreshAppLinks() { alCache = await backend.listAppLinks(); }
 // ---------- SSO provider admin (settings) ----------
+let otAdminRevision = 0, otAdminConfig = null, otAdminBusy = false;
+function otAdminLock(busy) {
+  otAdminBusy = busy;
+  $("otAdmin").querySelectorAll("button,input").forEach(el => { el.disabled = busy; });
+}
+async function refreshOpenTeamAdmin() {
+  const revision = ++otAdminRevision;
+  const owner = window._role === "owner";
+  $("otAdmin").classList.toggle("hidden", !owner);
+  if (!owner) return;
+  otAdminConfig = null; otAdminLock(true);
+  $("otAdminRetry").classList.add("hidden");
+  setStatus("otAdminStatus","","Loading OpenTeam sign-in…");
+  try {
+    const [cfg,links] = await Promise.all([handoffCall(backend.openTeamAuthConfig()),handoffCall(backend.openTeamAuthLinks())]);
+    if (revision !== otAdminRevision || window._role !== "owner") return;
+    otAdminConfig = cfg;
+    const pinned = cfg.provider[0]?.toText() || "";
+    $("otAdminProvider").value = pinned; $("otAdminProvider").readOnly = !!pinned;
+    $("otAdminEnabled").checked = cfg.enabled;
+    $("otAdminRemove").classList.toggle("hidden",!pinned || cfg.enabled);
+    $("otAdminLinks").classList.toggle("hidden",!pinned);
+    $("otAdminSearchBox").classList.toggle("hidden",links.length <= 50);
+    const paintRows = () => {
+      const search = links.length > 50 ? $("otAdminSearch").value.trim().toLowerCase() : "";
+      const matches = links.filter(link=>link.memberId.toLowerCase().includes(search) || link.pid.toLowerCase().includes(search));
+      const count = matches.length > 50 ? '<p class="kv">Showing 50 of '+matches.length+' matches. Search for a specific ID.</p>' : "";
+      $("otAdminRows").innerHTML = matches.length ? count + '<div class="table-scroll" tabindex="0" role="region" aria-label="OpenTeam member links"><table><thead><tr><th>OpenTeam member</th><th>Hub person</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+      matches.slice(0,50).map(link => '<tr><td>'+esc(link.memberId)+'</td><td>'+esc(link.pid)+'</td><td>'+(link.linked?'Linked':'Awaiting member')+'</td><td><button type="button" data-revoke-member="'+esc(link.memberId)+'">Revoke</button></td></tr>').join('')+'</tbody></table></div>' : (links.length ? '<p class="kv">No links match these IDs.</p>' : '<p class="kv">No member links yet.</p>');
+    for (const button of $("otAdminRows").querySelectorAll("[data-revoke-member]")) button.onclick = () => {
+      const member=button.dataset.revokeMember;
+      if (confirm("Revoke the OpenTeam sign-in link for "+member+"?")) void otAdminAction(()=>backend.revokeOpenTeamLink(member,cfg.revision),"Member link revoked.");
+    };
+    };
+    $("otAdminSearch").oninput = paintRows;
+    paintRows();
+    setStatus("otAdminStatus","",cfg.enabled ? "OpenTeam sign-in is enabled." : "OpenTeam sign-in is off.");
+    otAdminLock(false);
+  } catch (_) {
+    if (revision !== otAdminRevision) return;
+    $("otAdminRows").replaceChildren();
+    $("otAdminLinks").classList.add("hidden");
+    $("otAdminRetry").classList.remove("hidden"); $("otAdminRetry").disabled=false;
+    setStatus("otAdminStatus","err","Could not load OpenTeam sign-in settings. Reload to try again.");
+  }
+}
+async function otAdminAction(call, success) {
+  if (otAdminBusy || !otAdminConfig || window._role !== "owner") return;
+  const revision=otAdminRevision;
+  otAdminLock(true);
+  try {
+    const result=await handoffCall(call());
+    if (revision !== otAdminRevision) return;
+    if (!result.ok) {
+      setStatus("otAdminStatus","err",result.detail || "Hub refused the change.");
+      $("otAdminRetry").classList.remove("hidden");
+      otAdminLock(false);
+      return;
+    }
+    await refreshOpenTeamAdmin();
+    if (otAdminConfig) { $("otAdminApproval").reset(); setStatus("otAdminStatus","ok",success); }
+  } catch (_) {
+    if (revision !== otAdminRevision) return;
+    $("otAdminRetry").classList.remove("hidden"); $("otAdminRetry").disabled=false;
+    setStatus("otAdminStatus","err","Hub could not confirm the change. Reload the settings before trying again.");
+  }
+}
+$("otAdminConfig").onsubmit = event => {
+  event.preventDefault();
+  let provider;
+  try { provider=Actor.canisterIdOf(backend).constructor.fromText($("otAdminProvider").value.trim()); }
+  catch (_) { setStatus("otAdminStatus","err","Enter a valid OpenTeam backend canister ID."); return; }
+  void otAdminAction(()=>backend.setOpenTeamAuthConfig([provider],$("otAdminEnabled").checked,otAdminConfig.revision),"OpenTeam sign-in settings saved.");
+};
+$("otAdminRemove").onclick = () => {
+  if (confirm("Remove this OpenTeam directory and all its member links? People will need to link again.")) void otAdminAction(()=>backend.setOpenTeamAuthConfig([],false,otAdminConfig.revision),"OpenTeam directory and links removed.");
+};
+$("otAdminApproval").onsubmit = event => {
+  event.preventDefault();
+  const member = $("otAdminMember").value.trim(), person = $("otAdminPerson").value.trim();
+  if (member && person && confirm("Approve OpenTeam member "+member+" for Hub person "+person+"?")) void otAdminAction(()=>backend.approveOpenTeamLink(member,person,otAdminConfig.revision),"Member link approved.");
+};
+$("otAdminRetry").onclick=refreshOpenTeamAdmin;
+
 async function refreshSsoAdmin() {
+  void refreshOpenTeamAdmin();
   $("redirectUriHint").textContent = REDIRECT_URI;
   const rows = await backend.listSsoProviders();
   $("ssoRows").innerHTML = rows.map((p) => `<tr>
@@ -4343,6 +4724,7 @@ function loginState(busy, message) {
   $("authProgress").textContent = message;
   $("loginBtn").disabled = busy || !authClient;
   $("ssoButtons").querySelectorAll("button").forEach(b => { b.disabled = busy; });
+  otPaint();
 }
 function loginWait(message = "Complete the passkey prompt to continue…") {
   loginClicked = true;
@@ -5109,11 +5491,11 @@ async function afterLogin() {
         retry.textContent = "Continue to sign-in"; retry.classList.remove("hidden");
         retry.onclick = () => {
           clearSignOutIntent(); retry.classList.add("hidden"); retry.textContent = "Reload sign-in"; retry.onclick = () => location.reload();
-          loadPortalLogo(); renderSsoButtons(); loginSettle("Choose an account to continue.");
+          loadPortalLogo(); renderSsoButtons(); void otDiscover(); loginSettle("Choose an account to continue.");
         };
         return;
       }
-      loadPortalLogo(); loginSettle("You’re signed out. Choose an account to continue.");
+      loadPortalLogo(); void otDiscover(); loginSettle("You’re signed out. Choose an account to continue.");
       await renderSsoButtons(); return;
     }
     // Both paths verify the credential with Hub before showing a workspace or issuing
@@ -5121,11 +5503,13 @@ async function afterLogin() {
     const invited = !!sessionStorage.getItem("ks-invite");
     const explicitConsole = consoleRequested() && !invited && !sessionStorage.getItem("uh-jump") && !oidcPending();
     if (hasCallback && await ssoHandleRedirect()) return;
+    if (!hasCallback && !explicitConsole && !invited && await otResumeEnrollment()) return;
     const resumeJump = !hasCallback && !invited && !oidcPending() && !!sessionStorage.getItem("uh-jump");
     if (resumeJump && await ssoResume(true)) return;
     // Independent public metadata starts together; a logo never blocks authentication.
     loadPortalLogo();
     const providers = renderSsoButtons();
+    if (!invited && !explicitConsole) void otDiscover();
     const clientReady = preparePasskey();
     clientReady.catch(() => {}); // consumed below; avoid a transient unhandled rejection
     try { window._setup = await handoffCall(anonBackend.getSetup()); } catch (_) { window._setup = null; }
@@ -5141,7 +5525,7 @@ async function afterLogin() {
       authClient = null;
       $("loginRetry").classList.remove("hidden");
     }
-    if (loginClicked) return;
+    if (loginClicked || otEnrolling()) return;
     if (hasCallback) {
       loginState(false, "Please start a new sign-in attempt."); return;
     }

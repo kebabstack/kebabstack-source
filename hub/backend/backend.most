@@ -31,6 +31,16 @@ type Assistant__1021639104 =
     revokedAt : Int;
     uses : Nat
   };
+type AuthLink__288662140 =
+  {
+    caller : ?Principal;
+    generation : Nat;
+    memberId : Text;
+    pid : Text;
+    upstream : Text
+  };
+type AuthSession__793183181 =
+  {generation : Nat; memberId : Text; revision : Nat};
 type Config__290987221 =
   {
     cid : Text;
@@ -181,6 +191,15 @@ type OidcCode__122870733 =
   };
 type OidcToken__329142809 =
   {cid : Nat; email : Text; expiresAt : Int; scope : Text; sub : Text};
+type OktaOrigin__282378806 =
+  {
+    clientId : Text;
+    expiresAt : Nat;
+    id : Nat;
+    issuer : Text;
+    pid : Text;
+    proofTime : Nat
+  };
 type OpenTeamConfig__195003865 =
   {excludeIds : [Text]; includeExternal : Bool};
 type PermissionCheck__68449854 =
@@ -581,6 +600,11 @@ actor {
       var root : Node__430031793<Text, OidcToken__329142809>;
       var size : Nat__58649523
     };
+  stable oktaOrigins :
+    {
+      var root : Node__430031793<Text, OktaOrigin__282378806>;
+      var size : Nat__58649523
+    };
   stable openTeamConfigs :
     {
       var root : Node__430031793<Nat, OpenTeamConfig__195003865>;
@@ -689,6 +713,27 @@ actor {
       var size : Nat__58649523
     };
   stable syncGuardTtlNs : Int;
+  stable teamAssistantCodes :
+    {var root : Node__430031793<Text, Text>; var size : Nat__58649523};
+  stable var teamAuth : {enabled : Bool; provider : ?Principal};
+  stable var teamAuthRevision : Nat;
+  stable teamCallerIndex :
+    {var root : Node__430031793<Principal, Text>; var size : Nat__58649523};
+  stable var teamLinkRevision : Nat;
+  stable teamLinks :
+    {
+      var root : Node__430031793<Text, AuthLink__288662140>;
+      var size : Nat__58649523
+    };
+  stable teamParents :
+    {var root : Node__430031793<Text, Text>; var size : Nat__58649523};
+  stable teamPersonIndex :
+    {var root : Node__430031793<Text, Text>; var size : Nat__58649523};
+  stable teamSessions :
+    {
+      var root : Node__430031793<Text, AuthSession__793183181>;
+      var size : Nat__58649523
+    };
   stable ticketTtlNs : Int;
   stable tileIconMimes :
     {var root : Node__430031793<Nat, Text>; var size : Nat__58649523};
