@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {identity, idl} from '../../helpers/oncall.mjs';
 
-export async function installMessagingFixture(pic) {
+export async function installMessagingFixture(pic, source = 'tests/fixtures/open-messaging/Provider.mo') {
   const directory = mkdtempSync(join(tmpdir(), 'desk-messaging-'));
   try {
     const mops = resolve('node_modules/.bin/mops');
@@ -12,7 +12,7 @@ export async function installMessagingFixture(pic) {
     const moc = execFileSync(mops, ['toolchain', 'bin', 'moc'], options).trim();
     const sources = execFileSync(mops, ['sources'], options).trim().split(/\s+/);
     const wasm = join(directory, 'provider.wasm');
-    execFileSync(moc, [...sources, '--idl', resolve('tests/fixtures/open-messaging/Provider.mo'), '-o', wasm], options);
+    execFileSync(moc, [...sources, '--idl', resolve(source), '-o', wasm], options);
     const fixture = await pic.setupCanister({
       sender: identity.controller, controllers: [identity.controller], wasm, idlFactory: await idl(join(directory, 'provider.did')),
     });

@@ -1,5 +1,6 @@
 import Falcon "Falcon";
 import OpenTeam "OpenTeam";
+import NoticeRelay "NoticeRelay";
 import OpenTeamAuth "OpenTeamAuth";
 import Displays "Displays";
 import Brand "Brand";
@@ -122,7 +123,7 @@ persistent actor UserHub {
   /// The frontend shows it bottom-left with the changelog and warns when backend and frontend differ.
   /// `transient`: in a persistent actor every plain `let` is STABLE and keeps its first-install value across upgrades —
   /// a stable constant is frozen forever (that is how 0.8.1 kept reporting 0.8.0). Constants belong in `transient let`.
-  transient let BUILD_VERSION : Text = "0.49.0";
+  transient let BUILD_VERSION : Text = "0.50.0";
   /// stable since 0.8.0 and therefore frozen at "0.8.0"; kept only because a stable field cannot be dropped without a migration. Do not read.
   let HUB_VERSION : Text = "0.13.0";
   public query func version() : async Text { BUILD_VERSION };
@@ -5230,6 +5231,228 @@ persistent actor UserHub {
     else if (Text.startsWith(n.slack,#text "skipped:")) ?"skipped"
     else if (n.slack == "off") ?"off" else ?"queued"
   };
+  let noticeRelay = NoticeRelay.empty();
+  var messagingTarget : ?NoticeRelay.Target = null;
+  var messagingRevision = 0;
+  transient var messagingConfigAttempt = 0;
+  transient var messagingWakeScheduled = false;
+  transient var messagingDraining = false;
+  transient let MESSAGING_QUEUE_LIMIT = 4096;
+  type NoticeActor = actor {
+    info : shared query () -> async { hubId : Text; hubSet : Bool };
+    hub_manifest : shared query () -> async Manifest;
+    openMessagingNoticeReady : shared () -> async { ok : Bool; detail : Text };
+    openMessagingNoticeStatus : shared query Nat -> async ?{ status : Text; detail : Text };
+    deliverOpenMessagingNotice : shared { id : Nat; email : Text; title : Text; fromApp : Text; url : Text } -> async { status : Text; detail : Text };
+  };
+  type NoticeChoice = { id : Nat; name : Text };
+  public shared query ({caller}) func getOpenMessagingDeliveryConfig() : async {
+    connectorId : ?Nat; revision : Nat; choices : [NoticeChoice]; queued : Nat; sent : Nat; skipped : Nat; failed : Nat; unconfirmed : Nat
+  } {
+    assert isOwnerRole(caller);
+    let choices = List.empty<NoticeChoice>();
+    for ((cid,c) in connectors.entries()) {
+      switch (appPermissionPolicies.get(cid)) { case (?p) { if (p.policy.app == "desk") choices.add({ id = cid; name = c.name }) }; case null {} };
+    };
+    { connectorId = switch messagingTarget { case (?t) ?t.id; case null null }; revision = messagingRevision; choices = choices.toArray();
+      queued = NoticeRelay.count(noticeRelay,"queued"); sent = NoticeRelay.count(noticeRelay,"sent"); skipped = NoticeRelay.count(noticeRelay,"skipped");
+      failed = NoticeRelay.count(noticeRelay,"failed"); unconfirmed = NoticeRelay.count(noticeRelay,"unconfirmed") }
+  };
+  public shared ({caller}) func setOpenMessagingDeliveryConfig(connectorId : ?Nat, expectedRevision : Nat) : async { ok : Bool; detail : Text } {
+    func fail(d : Text) : { ok : Bool; detail : Text } = { ok = false; detail = d };
+    if (not isOwnerRole(caller)) return fail("Only Hub owners manage delivery.");
+    if (expectedRevision != messagingRevision) return fail("Delivery settings changed. Reload.");
+    messagingConfigAttempt += 1;
+    let attempt = messagingConfigAttempt;
+    let target : ?NoticeRelay.Target = switch connectorId {
+      case null null;
+      case (?cid) {
+        let c = connectors.get(cid) ?? (return fail("Unknown connector."));
+        if (deskConnector(c.canisterId) != ?c) return fail("Select a registered Desk with a verified Desk permission policy.");
+        let desk : NoticeActor = actor(c.canisterId.toText());
+        try {
+          let m = await (with timeout = 15) desk.hub_manifest();
+          let info = await (with timeout = 15) desk.info();
+          if (lower(norm(m.name)) != "desk" or not info.hubSet or info.hubId != Principal.fromActor(UserHub).toText()) return fail("This Desk is not paired with this Hub.");
+          let ready = await (with timeout = 30) desk.openMessagingNoticeReady();
+          if (not ready.ok) return fail("Desk is not ready: " # snippet(ready.detail,200));
+        } catch (_) { return fail("The registered Desk could not be verified.") };
+        if (connectors.get(cid) != ?c or deskConnector(c.canisterId) != ?c) return fail("Desk configuration changed. Reload.");
+        ?{ id = cid; canisterId = c.canisterId }
+      };
+    };
+    if (not isOwnerRole(caller) or attempt != messagingConfigAttempt or expectedRevision != messagingRevision) return fail("Access or delivery settings changed. Reload.");
+    if (target != messagingTarget) {
+      messagingTarget := target;
+      messagingRevision += 1;
+      // Cancel only queued work. An already-issued handoff is reconciled against
+      // its original recipient and target, and is never moved to the replacement.
+      for (((_,id),_) in noticeRelay.due.entries().toArray().values()) {
+        switch (noticeRelay.rows.get(id)) {
+          case (?r) {
+            if (r.receipt.status == "queued") NoticeRelay.record(noticeRelay,id,r.pid,"skipped","Delivery settings changed.",null)
+            else NoticeRelay.record(noticeRelay,id,r.pid,"unconfirmed","The previous target is no longer configured.",null)
+          };
+          case null {}
+        };
+      };
+      journal("notify","OpenMessaging notification delivery configuration changed",caller)
+    };
+    { ok = true; detail = "" }
+  };
+  public shared query ({caller}) func myOpenMessagingPref(token : Text) : async ?Bool {
+    let s = portalOrSuiteSession(caller,token) ?? (return null);
+    let p = activeTeamPerson(pidForEmail(s.email)) ?? (return null);
+    ?(not noticeRelay.optOut.containsKey(p.pid))
+  };
+  public shared ({caller}) func setMyOpenMessagingPref(token : Text, enabled : Bool) : async Bool {
+    let s = portalSession(caller,token) ?? (return false);
+    let p = activeTeamPerson(pidForEmail(s.email)) ?? (return false);
+    if (enabled) noticeRelay.optOut.remove(p.pid) else noticeRelay.optOut.add(p.pid,true);
+    if (not enabled) {
+      for (((_,id),_) in noticeRelay.due.entries().toArray().values()) {
+        switch (noticeRelay.rows.get(id)) { case (?row) { if (row.pid == p.pid and row.receipt.status == "queued") NoticeRelay.record(noticeRelay,id,p.pid,"skipped","Recipient opted out.",null) }; case null {} }
+      }
+    };
+    true
+  };
+  public shared query ({caller}) func openMessagingNotificationDelivery(token : Text,id : Nat) : async ?Text {
+    let s = portalOrSuiteSession(caller,token) ?? (return null);
+    let row = noticeRelay.rows.get(id) ?? (return null);
+    let n = notifications.get(id) ?? (return null);
+    if (s.email != n.email or pidForEmail(s.email) != row.pid) return null;
+    ?row.receipt.status
+  };
+  public shared query ({caller}) func hub_openMessagingDelivery(key : Text) : async ?Text {
+    let c = connectorByPrincipal(caller) ?? (return null);
+    if (key == "" or key.size() > 120 or not hasLane(c.id,"notify")) return null;
+    let k = c.id.toText() # ":" # key;
+    let at = notifDedupe.get(k) ?? (return null);
+    if (Time.now() - at >= NOTIF_DEDUPE_NS) return null;
+    let id = noticeRelay.byKey.get(k) ?? (return null);
+    switch (noticeRelay.rows.get(id)) { case (?r) ?r.receipt.status; case null ?"unconfirmed" }
+  };
+  func currentNoticeRelay() : ?NoticeRelay.Target {
+    let t = messagingTarget ?? (return null);
+    let c = deskConnector(t.canisterId) ?? (return null);
+    if (c.id != t.id) return null;
+    ?t
+  };
+  func noticeInsideSource(email : Text,cid : Nat) : Bool {
+    if (cid == 0) return true;
+    let scope = scopeOf(cid);
+    let rules = filtersOf(cid);
+    users.values().any(func u = u.email == email and inScope(scope,u.connId) and directoryEligible(u) and not excludedBy(u,rules) and policyAllows(cid,u.email))
+  };
+  func noticeRefusal(n : NoticeRelay.Envelope,j : NoticeRelay.Job) : ?Text {
+    if (Time.now() - n.at >= 86_400_000_000_000) return ?"The delivery window expired.";
+    if (messagingRevision != j.revision or currentNoticeRelay() == null) return ?"Delivery target changed.";
+    let p = activeTeamPerson(j.pid) ?? (return ?"Hub person is inactive or unavailable.");
+    if (p.email != n.email or noticeRelay.optOut.containsKey(p.pid)) return ?"Recipient opted out or changed.";
+    switch (j.source) {
+      case (?s) {
+        let c = connectors.get(s.id) ?? (return ?"Source connector removed.");
+        if (c.canisterId != s.canisterId or not hasLane(s.id,"notify") or accessForConn(n.email,s.id) != #active or not noticeInsideSource(n.email,s.id)) return ?"Source no longer has access to the recipient."
+      };
+      case null {};
+    };
+    null
+  };
+  func armNoticeDelivery<system>() {
+    if (messagingWakeScheduled or messagingDraining) return;
+    messagingWakeScheduled := true;
+    ignore Timer.setTimer<system>(#seconds 1, func() : async () { messagingWakeScheduled := false; await drainNoticeDelivery() });
+  };
+  func enqueueNotice<system>(n : Notification,sourceId : Nat,key : Text) {
+    if (messagingTarget == null) {
+      if (sourceId != 0 and key != "") noticeRelay.byKey.remove(sourceId.toText() # ":" # key);
+      return
+    };
+    let pid = pidForEmail(n.email);
+    let source : ?NoticeRelay.Target = switch (connectors.get(sourceId)) { case (?c) ?{ id = c.id; canisterId = c.canisterId }; case null null };
+    let envelope = { email = n.email; fromApp = n.fromApp; title = n.title; url = notificationUrl(n.url); at = n.at };
+    let j : NoticeRelay.Job = { pid; source; revision = messagingRevision; attempts = 0; due = n.at; envelope = ?envelope };
+    if (sourceId != 0 and key != "") noticeRelay.byKey.add(sourceId.toText() # ":" # key,n.id);
+    switch (noticeRefusal(n,j)) { case (?reason) { NoticeRelay.record(noticeRelay,n.id,pid,"skipped",reason,null); return }; case null {} };
+    if (noticeRelay.due.size() >= MESSAGING_QUEUE_LIMIT) { NoticeRelay.record(noticeRelay,n.id,pid,"failed","Delivery queue is full.",null); return };
+    NoticeRelay.record(noticeRelay,n.id,pid,"queued","",?j);
+    armNoticeDelivery<system>()
+  };
+  func terminalNotice(s : Text) : Bool = s == "sent" or s == "skipped" or s == "failed";
+  func confirmNotice(id : Nat, job : NoticeRelay.Job) : async* () {
+    let target = currentNoticeRelay();
+    if (job.revision != messagingRevision or target == null) {
+      NoticeRelay.record(noticeRelay,id,job.pid,"unconfirmed","The previous target is no longer configured.",null);
+      return
+    };
+    let t = target ?? (return);
+    let desk : NoticeActor = actor(t.canisterId.toText());
+    let result = try { await (with timeout = 15) desk.openMessagingNoticeStatus(id) } catch (_) { null };
+    let row = noticeRelay.rows.get(id) ?? (return);
+    if (row.job != ?job or row.receipt.status != "unconfirmed") return;
+    switch result {
+      case (?r) {
+        if (terminalNotice(r.status)) {
+          NoticeRelay.record(noticeRelay,id,job.pid,r.status,snippet(r.detail,200),null);
+          return
+        }
+      };
+      case null {}
+    };
+    if (job.attempts >= 4) NoticeRelay.record(noticeRelay,id,job.pid,"unconfirmed","Desk has no confirmed delivery receipt.",null)
+    else {
+      let next = { job with attempts = job.attempts + 1; due = Time.now() + (2 ** job.attempts : Nat) * 60_000_000_000 };
+      NoticeRelay.record(noticeRelay,id,job.pid,"unconfirmed","Awaiting Desk confirmation.",?next)
+    }
+  };
+  func drainNoticeDelivery() : async () {
+    if (messagingDraining) return;
+    messagingDraining := true;
+    try {
+      var handled = 0;
+      label delivery while (handled < 10) {
+        let (id,j) = NoticeRelay.next(noticeRelay,Time.now()) ?? (break delivery);
+        handled += 1;
+        let saved = j.envelope ?? { await* confirmNotice(id,j); continue delivery };
+        // Hub account renames already migrate the bell. An evicted, queued notice
+        // may follow the same stable person only while the original ID still owns the address.
+        let n : NoticeRelay.Envelope = switch (notifications.get(id)) { case (?live) live; case null saved };
+        switch (noticeRefusal(n,j)) { case (?d) { NoticeRelay.record(noticeRelay,id,j.pid,"skipped",d,null); continue delivery }; case null {} };
+        let target = currentNoticeRelay() ?? (break delivery);
+        // Consume the pending entry before this request can leave the Hub. An
+        // upgrade or lost response preserves the uncertainty without resending.
+        let confirmation = { j with envelope = null; attempts = 0; due = Time.now() + 240_000_000_000 };
+        NoticeRelay.record(noticeRelay,id,j.pid,"unconfirmed","Awaiting Desk confirmation.",?confirmation);
+        let desk : NoticeActor = actor(target.canisterId.toText());
+        let result = try { await (with timeout = 180) desk.deliverOpenMessagingNotice({ id; email = n.email; title = n.title; fromApp = n.fromApp; url = notificationUrl(n.url) }) }
+          catch (_) { { status = "unconfirmed"; detail = "Desk confirmation unavailable." } };
+        let row = noticeRelay.rows.get(id) ?? (continue delivery);
+        if (row.pid != j.pid or row.receipt.status != "unconfirmed") continue delivery;
+        // A config change may stop further receipt queries, but an actual positive
+        // acknowledgement still records the outcome of the already-authorized handoff.
+        let detail = snippet(result.detail,200);
+        if (result.status == "retry") {
+          let reason = noticeRefusal(n,j);
+          switch reason {
+            case (?d) NoticeRelay.record(noticeRelay,id,j.pid,"skipped",d,null);
+            case null {
+              if (j.attempts >= 5 or Time.now() - n.at > 86_400_000_000_000) NoticeRelay.record(noticeRelay,id,j.pid,"failed","Desk unavailable before delivery.",null)
+              else {
+                let next = { j with attempts = j.attempts + 1; due = Time.now() + (2 ** j.attempts : Nat) * 60_000_000_000 };
+                NoticeRelay.record(noticeRelay,id,j.pid,"queued",detail,?next)
+              }
+            }
+          }
+        } else if (terminalNotice(result.status)) {
+          NoticeRelay.record(noticeRelay,id,j.pid,result.status,detail,null)
+        } else if (row.job == ?confirmation) {
+          NoticeRelay.record(noticeRelay,id,j.pid,"unconfirmed","Awaiting Desk confirmation.",?confirmation)
+        }
+      }
+    } finally { messagingDraining := false };
+    if (NoticeRelay.next(noticeRelay,Time.now()) != null) armNoticeDelivery<system>()
+  };
+
   let notifSlackOptOut : Map.Map<Text, Bool> = Map.empty<Text, Bool>(); // email -> opted out (default = DMs ON)
   let notifDedupe : Map.Map<Text, Int> = Map.empty<Text, Int>(); // "<connectorId>:<dedupeKey>" -> at
   var slackBotToken : Text = ""; // LEGACY (single-bot era) — folded into slackBots via migrateLegacySlackBot()
@@ -5284,7 +5507,7 @@ persistent actor UserHub {
         if (oldestId == 0 or n.at < oldestAt) { oldestId := id; oldestAt := n.at };
       };
     };
-    if (count >= NOTIF_PER_USER_CAP and oldestId != 0) ignore Map.delete(notifications, Nat.compare, oldestId);
+    if (count >= NOTIF_PER_USER_CAP and oldestId != 0) { notifications.remove(oldestId); NoticeRelay.trimBell(noticeRelay,oldestId,Time.now() + NOTIF_DEDUPE_NS) };
   };
 
   /// CONTRACT (return lane): a registered connector notifies a person.
@@ -5314,15 +5537,7 @@ persistent actor UserHub {
     if (accessForConn(email, connId) != #active) return { ok = false; detail = "recipient is not an active user for this app" };
     // AUDIT FIX 2026-08-28 (H6/C6): full population rule like the directory —
     // person-kind + the connector's exclude filters, not just source scope.
-    if (connId != 0) {
-      var eligible = false;
-      let scope6 = scopeOf(connId);
-      let rules6 = filtersOf(connId);
-      for ((_, u) in Map.entries(users)) {
-        if (u.email == email and inScope(scope6, u.connId) and directoryEligible(u) and not excludedBy(u, rules6) and policyAllows(connId, u.email)) eligible := true;
-      };
-      if (not eligible) return { ok = false; detail = "recipient is outside this app's population" };
-    };
+    if (not noticeInsideSource(email,connId)) return { ok = false; detail = "recipient is outside this app's population" };
     // dedupe
     if (args.dedupeKey != "") {
       let dk = Nat.toText(connId) # ":" # args.dedupeKey;
@@ -5339,7 +5554,9 @@ persistent actor UserHub {
     let id = nextNotifId;
     nextNotifId += 1;
     if (args.kind == "forms.ticket" and args.dedupeKey != "") trackedSlack.add(connId.toText() # ":" # args.dedupeKey,id);
-    Map.add(notifications, Nat.compare, id, { id; email; fromApp; title; url = notificationUrl(args.url); kind = args.kind; at = now; read = false; slack = slackState });
+    let notice : Notification = { id; email; fromApp; title; url = notificationUrl(args.url); kind = args.kind; at = now; read = false; slack = slackState };
+    notifications.add(id,notice);
+    enqueueNotice<system>(notice,connId,args.dedupeKey);
     if (slackState == "queued") ignore Timer.setTimer<system>(#seconds 1, deliverSlack);
     { ok = true; detail = "" };
   };
@@ -5556,12 +5773,13 @@ persistent actor UserHub {
 
   func notifPrune() {
     let now = Time.now();
+    NoticeRelay.pruneEvicted(noticeRelay,now);
     let doomed = List.empty<Nat>();
     for ((id, n) in Map.entries(notifications)) if (now - n.at > NOTIF_RETENTION_NS) List.add(doomed, id);
-    for (id in List.values(doomed)) ignore Map.delete(notifications, Nat.compare, id);
+    for (id in List.values(doomed)) { notifications.remove(id); NoticeRelay.remove(noticeRelay,id) };
     let doomedD = List.empty<Text>();
     for ((k, t) in Map.entries(notifDedupe)) if (now - t > NOTIF_DEDUPE_NS) List.add(doomedD, k);
-    for (k in List.values(doomedD)) { notifDedupe.remove(k); trackedSlack.remove(k) };
+    for (k in List.values(doomedD)) { notifDedupe.remove(k); trackedSlack.remove(k); noticeRelay.byKey.remove(k) };
   };
 
   // ---- portal inbox (session-gated, same pattern as portalApps) ----
@@ -5781,10 +5999,16 @@ persistent actor UserHub {
     List.toArray(out);
   };
 
-  public shared query ({ caller }) func listRecentNotifications() : async [Notification] {
+  public shared query ({ caller }) func listRecentNotifications() : async [Notification and { openMessaging : ?NoticeRelay.Receipt }] {
     assert isAdmin(caller);
-    let arr = Array.sort<Notification>(Iter.toArray(Iter.map<(Nat, Notification), Notification>(Map.entries(notifications), func(kv) = kv.1)), func(a, b) = Int.compare(b.at, a.at));
-    Array.tabulate<Notification>(Nat.min(100, arr.size()), func i = arr[i]);
+    let owner = isOwnerRole(caller);
+    let items = List.empty<Notification and { openMessaging : ?NoticeRelay.Receipt }>();
+    for ((id,n) in notifications.reverseEntries()) {
+      let receipt = switch (noticeRelay.rows.get(id)) { case null null; case (?r) ?{ status = r.receipt.status; detail = if (owner) r.receipt.detail else "" } };
+      items.add({ n with openMessaging = receipt });
+      if (items.size() >= 100) return items.toArray()
+    };
+    items.toArray()
   };
 
   // ---------- ICP chart proxy — RETIRED ----------
@@ -5962,7 +6186,9 @@ persistent actor UserHub {
     let slackState = if (not slackEnabled or enabledBotsSnapshot().size() == 0) "off" else if (optedOut) "skipped: user opted out" else "queued";
     let id = nextNotifId;
     nextNotifId += 1;
-    Map.add(notifications, Nat.compare, id, { id; email; fromApp = "hub"; title; url; kind; at = now; read = false; slack = slackState });
+    let notice : Notification = { id; email; fromApp = "hub"; title; url; kind; at = now; read = false; slack = slackState };
+    notifications.add(id,notice);
+    enqueueNotice<system>(notice,0,dedupeKey);
     if (slackState == "queued") ignore Timer.setTimer<system>(#seconds 1, deliverSlack);
   };
 
@@ -7972,6 +8198,7 @@ persistent actor UserHub {
   // notification sweep: retry queued Slack DMs (e.g. after an upgrade killed
   // the one-shot timer) and prune old notifications + dedupe keys. Declared
   // last for the same definedness reason as the auto-sync timer.
+  transient let _noticeRelayTimer = Timer.recurringTimer<system>(#seconds 30,drainNoticeDelivery);
   transient let _notifTimer = Timer.recurringTimer<system>(#seconds 120, func() : async () { migrateLegacySlackBot(); notifPrune(); reconcilePersons(); pruneAssistants(); await deliverSlack() });
   // person registry (0.17): mint the seed once, give every account an id, apply pending renames — after install and after every upgrade
   transient let _pidTimer = Timer.setTimer<system>(#seconds 0, func() : async () { await pidBootstrap() });

@@ -75,13 +75,12 @@ Open Hub → **Permissions**, select this app and review the effective roles. Ac
 
 Open the hub portal → tile **assets** → you land signed in.
 
-**Links from Slack and the Hub bell.** Set **Settings → General → Who runs the register → App address** to
+**Offer links in the Hub bell, Slack and Open Messaging.** Set **Settings → General → Who runs the register → App address** to
 this Assets frontend's HTTPS URL (not the Hub or backend URL). New offer and invoice
 notifications then open `/#/offers/<sale-id>` directly. The buyer sees just that offer,
 its terms and, once issued, its invoice. If their Assets session has expired, the Hub
 signs them in and returns to the same offer; use the account that received it.
-Only the buyer can accept. Slack DMs also require the Hub's Slack integration and
-the recipient's notification preference. Old Slack messages are not rewritten.
+Only the buyer can accept. Each private messaging provider needs its Hub integration enabled and the buyer's corresponding preference. For Open Messaging, see [Hub delivery settings](../docs/INSTALL.md#open-messaging-direct-notifications).
 
 ### Custom domain
 
@@ -135,7 +134,7 @@ accepting the offer or consuming a number. Complete terms paginate; they are nev
    require a second download. The history distinguishes
    opening the room, requesting a download, and confirming receipt. Requesting bytes does not
    prove that a file was opened or saved. Acceptance, decline and completion notify the admin
-   who created the link, through the Hub and its configured Slack DM delivery. The buyer's
+   who created the link, through the Hub and its enabled private messaging providers. The buyer's
    email is a contact field; no message is sent to it by this flow.
 5. IT checks the bank/payment record and **marks paid**. Save the wipe/MDM checks, release the
    device in ABM if necessary, then **Record hand-over**. The device is marked sold

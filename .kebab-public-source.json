@@ -1,6 +1,6 @@
 {
   "format": "kebab-public-source-v1",
-  "sourceCommit": "b8323e72d91d5aaf8287328b540e839db32386ab",
+  "sourceCommit": "ac256ea5a3899213f21f305cc875d159b7c06ed2",
   "historyIncluded": false,
   "marketplaceReady": false,
   "files": [
@@ -51,7 +51,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "8d3ce6670377f5c1f1ad47379aa3286045003e4c8509e56e10b132deaa4cbe26",
+      "sha256": "5c17ddf0388524033cc21ac125cd1f1d38eff36b0d16afc2714bc0a60c7f2f7e",
       "mode": "100644"
     },
     {
@@ -76,7 +76,7 @@
     },
     {
       "path": "assets/INSTALL.md",
-      "sha256": "1a9b56edf3ec9a8fc9b3369995bc86b0e174422296f7a8c1c5c7098420b3b01f",
+      "sha256": "e926926ff51799753a55de75a167cdfe461eb1724a0ea1a6f7930d20aee49306",
       "mode": "100644"
     },
     {
@@ -3511,7 +3511,7 @@
     },
     {
       "path": "desk/CHANGELOG.md",
-      "sha256": "99f4cf2eeda00733c181d86287a9dbff78fd4b17e5b3f024d31ff1b1fc8279fc",
+      "sha256": "35cf2d7fc24bbe6b0a1e24d0ebdd479bc967e8cfffeca8f4638fd1a5f91c78e5",
       "mode": "100644"
     },
     {
@@ -3526,7 +3526,7 @@
     },
     {
       "path": "desk/INSTALL.md",
-      "sha256": "e70f793768933ff2284680a62eb3b0f1be67c444f5e465b39e7551ca43b0629d",
+      "sha256": "7d5f02cb3074e7209d8eedecd66f887de3d03e696ad71ea4b7a4f12318033d97",
       "mode": "100644"
     },
     {
@@ -3536,7 +3536,7 @@
     },
     {
       "path": "desk/README.md",
-      "sha256": "60d193dfd231cb09f3c0ee93918ad2d6e5c7150bc59d77557bdd21fa10f04571",
+      "sha256": "e9f3f2f8f6465049e70dc99c77f0f4aca61851fadfb772d51eb2cbe74410e2eb",
       "mode": "100644"
     },
     {
@@ -3565,6 +3565,11 @@
       "mode": "100644"
     },
     {
+      "path": "desk/backend/OpenMessagingNotice.mo",
+      "sha256": "59b5718e0b22239caa8e302e122f819ddbd9e78d6e36d0d3c306d4749d83a872",
+      "mode": "100644"
+    },
+    {
       "path": "desk/backend/Privacy.mo",
       "sha256": "9eaa2946db7cce255010221b0c6d3137d47bc188a129822214ccd26a5b71ac63",
       "mode": "100644"
@@ -3586,17 +3591,17 @@
     },
     {
       "path": "desk/backend/backend.did",
-      "sha256": "b2c7ca5e97ad043a6c24ee48ebb38a2595c04fda3d2b6df10a5fecadef266daa",
+      "sha256": "567cc26c40b2913b36a65ee8877c9b4720ed59246606ebbbb5269d988b4075f7",
       "mode": "100644"
     },
     {
       "path": "desk/backend/backend.most",
-      "sha256": "e55b147235287d532b1178406beba94e94fb1780003340fd456811d61781efe4",
+      "sha256": "821d88d5d1fa284dc0a6be98fd1ca642ad19d61886f056c99f1bb3ed67288e29",
       "mode": "100644"
     },
     {
       "path": "desk/backend/main.mo",
-      "sha256": "6ac72a96545a4e4b04af3fded223488de76ab57e0f97dff1c6131a6815dffde9",
+      "sha256": "c5cbd93e99102182c448fca29b488646b6b349a08381bb5616a06f4aca697f47",
       "mode": "100644"
     },
     {
@@ -3706,7 +3711,7 @@
     },
     {
       "path": "desk/dist/CHANGELOG.md",
-      "sha256": "99f4cf2eeda00733c181d86287a9dbff78fd4b17e5b3f024d31ff1b1fc8279fc",
+      "sha256": "35cf2d7fc24bbe6b0a1e24d0ebdd479bc967e8cfffeca8f4638fd1a5f91c78e5",
       "mode": "100644"
     },
     {
@@ -3786,7 +3791,7 @@
     },
     {
       "path": "desk/dist/idl.js",
-      "sha256": "aa2cdeb2318e19677ce02b06fa2ec8506e06b78e5ca2dd61c954a743796a9272",
+      "sha256": "c5e459597779e86be3eccd2716bac85e8ab00d633edc7a8fdddc30260dec6c9d",
       "mode": "100644"
     },
     {
@@ -3966,7 +3971,7 @@
     },
     {
       "path": "desk/mops.toml",
-      "sha256": "de4c5c779820e79e7878ef2973e647f809ce703be064dbf3818f1634b70d37cc",
+      "sha256": "eb13a6581d84633ce3e571766b5e4780eb34fb5d7e5aed19f2b11cafeab439da",
       "mode": "100644"
     },
     {
@@ -4161,7 +4166,7 @@
     },
     {
       "path": "docs/INSTALL.md",
-      "sha256": "21afbd97f0d019b1c52abbb2ebed23ef595ad3ff71d2ee2b218325b85d2777ce",
+      "sha256": "653e6170c3f6d392036b86e2b69cf401dc070be5d089e46e611e2d9a782f9169",
       "mode": "100644"
     },
     {
@@ -4421,7 +4426,7 @@
     },
     {
       "path": "hub/CHANGELOG.md",
-      "sha256": "ab605e2e20f8150bffa9586ad29c7ba9956032df9ab4daaeeee4223fc18af052",
+      "sha256": "5c0b5b5f0bcd410c767e053bb3ad045dbc39ccd17384fcd09f4e9b5e9e169261",
       "mode": "100644"
     },
     {
@@ -4450,6 +4455,11 @@
       "mode": "100644"
     },
     {
+      "path": "hub/backend/NoticeRelay.mo",
+      "sha256": "f2e33de1f7ad8d9ea8f7cda56a33bf096f7f2387e48465eb28f858ef29fde9a1",
+      "mode": "100644"
+    },
+    {
       "path": "hub/backend/OpenTeam.mo",
       "sha256": "adc63079fae081df403b515c6a274cfbed1f700bbcef12eb7b6be6b8cc844d7b",
       "mode": "100644"
@@ -4466,17 +4476,17 @@
     },
     {
       "path": "hub/backend/backend.did",
-      "sha256": "5b042878c622d2f75cfbed8c4a20c4702ed6f147356c768510c5f1e8b7105a7d",
+      "sha256": "a123fc2d33277592dc34d57c946ee4de7f8518b504093a993a8f46b4e07d9ab8",
       "mode": "100644"
     },
     {
       "path": "hub/backend/backend.most",
-      "sha256": "8bd3df4f26f1c629afd4f382a955d0b1bd2313efcb589712d3aba51c4bd1e248",
+      "sha256": "2194d815e1b2138f2967001aacb7977e261a93ffd710fea125693d62498cb491",
       "mode": "100644"
     },
     {
       "path": "hub/backend/main.mo",
-      "sha256": "473861d85cbf0aa94709e8947b6e2c369836279d060705aa6332db428ba0a6c7",
+      "sha256": "81205c3e579e2b4a6da631a42b482494623d5721b8185c17fec9546dd69c93a8",
       "mode": "100644"
     },
     {
@@ -4486,7 +4496,7 @@
     },
     {
       "path": "hub/dist/CHANGELOG.md",
-      "sha256": "ab605e2e20f8150bffa9586ad29c7ba9956032df9ab4daaeeee4223fc18af052",
+      "sha256": "5c0b5b5f0bcd410c767e053bb3ad045dbc39ccd17384fcd09f4e9b5e9e169261",
       "mode": "100644"
     },
     {
@@ -4901,7 +4911,7 @@
     },
     {
       "path": "hub/dist/index.html",
-      "sha256": "5c6b5cd5e40c2f65171ca21806572b66995c66c0ace57bc39da6b2dd86d7c9e5",
+      "sha256": "693d29593b6f48954453fd17b84a581e103c84c604c1a6efaf6a36a6b22cd933",
       "mode": "100644"
     },
     {
@@ -4961,7 +4971,7 @@
     },
     {
       "path": "hub/dist/sdk/README.md",
-      "sha256": "4ebf9d33b01f13575c37eecd15c6d6e48f88e98d12c4346a6f71a84b759d91db",
+      "sha256": "38f56b721d8031c67f3a0fad6cef01e1a8e17d90b862af7f7a07478da8032aa7",
       "mode": "100644"
     },
     {
@@ -4971,7 +4981,7 @@
     },
     {
       "path": "hub/dist/sdk/VERSION",
-      "sha256": "e35eef5c76a89a6aa3795d7cbfa6a3f176a2445042e031368c7a12db52d1bb35",
+      "sha256": "90baa6d2328e795ddb7ca3cc809c5f5ef79f98ebbaf6e4766a77870ad936932c",
       "mode": "100644"
     },
     {
@@ -4996,7 +5006,7 @@
     },
     {
       "path": "hub/dist/sdk/hub.did",
-      "sha256": "5b042878c622d2f75cfbed8c4a20c4702ed6f147356c768510c5f1e8b7105a7d",
+      "sha256": "a123fc2d33277592dc34d57c946ee4de7f8518b504093a993a8f46b4e07d9ab8",
       "mode": "100644"
     },
     {
@@ -5066,7 +5076,7 @@
     },
     {
       "path": "hub/mops.toml",
-      "sha256": "b56d5b4feed2345cfbaaa7eb70fd6e789bb8c5bb6b7356a3869932f2b049e687",
+      "sha256": "83b7e7d77f0042d2a2f164adf680b5c2a6f3e7b3de761142fe054a8ab11cd0d8",
       "mode": "100644"
     },
     {
@@ -5656,7 +5666,7 @@
     },
     {
       "path": "sdk/README.md",
-      "sha256": "4ebf9d33b01f13575c37eecd15c6d6e48f88e98d12c4346a6f71a84b759d91db",
+      "sha256": "38f56b721d8031c67f3a0fad6cef01e1a8e17d90b862af7f7a07478da8032aa7",
       "mode": "100644"
     },
     {
@@ -5776,7 +5786,7 @@
     },
     {
       "path": "tests/assets-sales.test.mjs",
-      "sha256": "90b2eb3f69cad7c54a95af0f245c874a9645287d49094e5429c53912356301d2",
+      "sha256": "abf0235dc84abbe8238e1be9b60c1b4d5ae0d2ff142a24d19d0348dd37324ec2",
       "mode": "100644"
     },
     {
@@ -5801,7 +5811,7 @@
     },
     {
       "path": "tests/desk-open-messaging.test.mjs",
-      "sha256": "bd591d5bd7cd62b3c21def974a50f9fdceba166d6b61b439193a5a2ac80ae791",
+      "sha256": "25436e072245107ae6be881adf82f8692140cd49d94165b208b858f1e43d75ee",
       "mode": "100644"
     },
     {
@@ -5831,12 +5841,17 @@
     },
     {
       "path": "tests/fixtures/open-messaging/Provider.mo",
-      "sha256": "fc06ae4dc29fa178423894229aea7980edcd80c3663e3fbaaeb536a25dc20650",
+      "sha256": "8257a374b67827abdc33337a72cb719d90b763298f6d83c67d7cada21fcb05a8",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/fixtures/open-messaging/ReceiptDesk.mo",
+      "sha256": "3c4ab2832c5b787c9a7aabcea964c75acaa1a9667f1b9bdf726e9a6591e9b525",
       "mode": "100644"
     },
     {
       "path": "tests/fixtures/open-messaging/provider.mjs",
-      "sha256": "26b604a611d5eb02cf9a847e6bd379f06ccf08a846ad52824049882572f5ac40",
+      "sha256": "8838397816c79440848beecb94b790666fdc48a850197a168949952cc5b98c6b",
       "mode": "100644"
     },
     {
@@ -5887,6 +5902,11 @@
     {
       "path": "tests/helpers/workboard.mjs",
       "sha256": "e42946a4ba916f312e6902d0e3bfda3b125f7f7658b2b0f968b15e20dc2ef213",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/hub-open-messaging-queue.test.mjs",
+      "sha256": "104f8dcc707624f0b9c4a0a56357b7062ccdfd566315fae25c85f169fb6fe322",
       "mode": "100644"
     },
     {

@@ -47,6 +47,96 @@ async function fixture(pic) {
   return {...c, chat, configure, status, poll, progress, thread, tickets, requestType};
 }
 
+test('the Desk relay validates private recipients, survives an ambiguous post, and keeps receipts across upgrades', async () => {
+  const pic = await PocketIc.create(server.getUrl());
+  try {
+    const {h, b, chat, desk, configure, tokens} = await fixture(pic);
+    // The authenticated OpenTeam backend and OpenMessaging backend are independent.
+    const directory = await installMessagingFixture(pic);
+    await chat.allowDesk(b.canisterId);
+    await directory.actor.allowDesk(b.canisterId);
+    const row = (memberId, kind = 'employee') => ({memberId, kind: [kind], active: [true], erased: [false]});
+    const people = [row('M-1'), row('M-2', 'contractor'), row('M-3', 'partner')];
+    // Approximate the production directory snapshot. The intended people
+    // and the archived duplicate below only appear on the fourth page.
+    const roster = [...Array.from({length: 656}, (_, i) => ({...row('M-history-' + i), active: [false]})), ...people];
+    const names = ['employee','beta','alpha'];
+    for (const [i, person] of people.entries()) {
+      await directory.actor.seedDirectoryEmail(person.memberId, names[i] + '@customer.test');
+    }
+    await directory.actor.seedDirectory('A-bot', roster, true);
+    unwrap(await configure());
+    desk.setPrincipal(h.canisterId);
+    assert.equal((await desk.openMessagingNoticeReady()).ok, false, 'a relay without a verified directory cannot be enabled');
+    desk.setPrincipal(identity.controller);
+    unwrap(await desk.setOpenMessagingDirectory(tokens.owner, [directory.canisterId]));
+
+    // The sale regression exercises the real Hub caller. Here PocketIC uses
+    // that caller directly to exercise protocol errors a healthy Hub filters.
+    desk.setPrincipal(h.canisterId);
+    await directory.actor.setAgentWrite(false);
+    assert.equal((await desk.openMessagingNoticeReady()).ok, false, 'a live agent with only read scope cannot promise delivery');
+    await directory.actor.setAgentWrite(true);
+    unwrap(await desk.openMessagingNoticeReady());
+    assert.deepEqual(await desk.openMessagingNoticeStatus(9999n), []);
+    const fixtureNotice = {id: 1n, email: 'employee@customer.test', title: 'Destination check', fromApp: 'Assets', url: 'https://assets.example.test/#/offers/9'};
+    const relay = fields => desk.deliverOpenMessagingNotice({...fixtureNotice, ...fields});
+    const posts = async title => (await chat.transcript()).filter(m => m.text.includes(title));
+    assert.equal((await relay({id: 8n, url: 'http://assets.example.test/#/offers/9'})).status, 'failed');
+    const partner = await relay({email: 'alpha@customer.test'});
+    assert.equal(partner.status, 'skipped', 'directory partner is excluded: ' + partner.detail);
+    await directory.actor.seedDirectoryEmail('M-old', 'employee@customer.test');
+    await directory.actor.seedDirectory('A-bot', [...roster, {...row('M-old'), active: [false]}], true);
+    assert.equal((await relay({id: 2n})).status, 'skipped', 'an archived duplicate blocks recipient inference');
+    await directory.actor.seedDirectory('A-bot', roster, true);
+    await chat.seedPerson({memberId: 'M-unrelated', name: 'Different account', email: 'employee@customer.test', active: true}, false);
+    assert.equal((await relay({id: 3n})).status, 'skipped', 'multiple Messaging accounts with the same email block delivery');
+    assert.equal((await posts(fixtureNotice.title)).length, 0);
+    await chat.seedPerson({memberId: 'M-unrelated', name: 'Different account', email: 'unrelated@customer.test', active: true}, false);
+
+    const lost = {id: 4n, title: 'Not confirmed by the native API'};
+    await chat.loseNextPostResponse('before');
+    assert.equal((await relay(lost)).status, 'unconfirmed');
+    assert.equal((await relay(lost)).status, 'unconfirmed');
+    assert.equal((await desk.openMessagingNoticeStatus(lost.id))[0].status, 'unconfirmed');
+    assert.equal((await posts(lost.title)).length, 0, 'uncertainty does not trigger a second send');
+    const once = {id: 5n, title: 'One receipt across replay and upgrade'};
+    await chat.loseNextPostResponse('after');
+    assert.equal((await relay(once)).status, 'sent', 'read-back finds the post after its response was lost');
+    await Promise.all([relay(once), relay(once)]);
+    assert.equal((await posts(once.title)).length, 1);
+    await pic.upgradeCanister({
+      sender: identity.controller, canisterId: b.canisterId, wasm: candidateBackend('desk'),
+      upgradeModeOptions: {skip_pre_upgrade: [], wasm_memory_persistence: [{keep: null}]},
+    });
+    assert.equal((await relay(once)).status, 'sent');
+    assert.equal((await desk.openMessagingNoticeStatus(once.id))[0].status, 'sent');
+    desk.setPrincipal(identity.employee);
+    assert.deepEqual(await desk.openMessagingNoticeStatus(once.id), [], 'employees cannot inspect the relay ledger');
+    desk.setPrincipal(h.canisterId);
+    assert.equal((await relay({...once, email: 'beta@customer.test'})).status, 'failed', 'a notice ID cannot be reassigned');
+    assert.equal((await relay(lost)).status, 'unconfirmed');
+    assert.equal((await posts(once.title)).length, 1);
+    assert.equal((await posts(lost.title)).length, 0);
+    const concurrent = {id: 6n, email: 'beta@customer.test', title: 'Concurrent submissions'};
+    await Promise.all([relay(concurrent), relay(concurrent)]);
+    assert.equal((await relay(concurrent)).status, 'sent');
+    const copies = await posts(concurrent.title);
+    assert.equal(copies.length, 1);
+    assert.equal(copies[0].channelId, 'DM-M-2');
+    for (const [i, method] of ['openDm','postMessage'].entries()) {
+      const throttled = {id: 10n + BigInt(i), title: 'Native rate limit at ' + method};
+      await chat.rateLimitNext(method);
+      assert.equal((await relay(throttled)).status, 'retry', 'an explicit native refusal is safe to retry');
+      assert.equal((await posts(throttled.title)).length, 0);
+      assert.equal((await relay(throttled)).status, 'sent');
+      assert.equal((await posts(throttled.title)).length, 1);
+    }
+  } finally {
+    await pic.tearDown();
+  }
+});
+
 test('an authorized Desk agent follows new help-it roots and reconciles both sides of their threads across an upgrade', async () => {
   const pic = await PocketIc.create(server.getUrl());
   try {

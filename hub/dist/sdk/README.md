@@ -140,6 +140,8 @@ use the app and creates the bound portal tile — one call. From then on
 `Hub.hub(hubId)` calls succeed within your lanes and the hub pushes
 deactivations.
 
+Apps with the `notify` lane submit personal notices through `hub_notify`. Use a stable deduplication key, the recipient’s Hub address and the originating app’s HTTPS link. The Hub handles the bell and enabled private delivery providers. A connector can read its own Open Messaging outcome with the optional Hub 0.50.0 Candid query `hub_openMessagingDelivery(key)`. The existing `hub_notificationDelivery` query retains its Slack-specific meaning. Owners configure private delivery under **Hub → Settings → Notifications**.
+
 ## Installable by the kitchen
 
 Apps that follow four conventions can be installed and updated from the

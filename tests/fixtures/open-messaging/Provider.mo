@@ -1,6 +1,7 @@
 // Synthetic OpenMessaging member API. Only the local controller seeds chat data.
 import Array "mo:core/Array";
 import Error "mo:core/Error";
+import Int "mo:core/Int";
 import Map "mo:core/Map";
 import Iter "mo:core/Iter";
 import Nat "mo:core/Nat";
@@ -11,6 +12,7 @@ import Time "mo:core/Time";
 persistent actor {
   type Person = { memberId : Text; name : Text; email : Text; active : Bool };
   type Subject = { memberId : Text; kind : ?Text; active : ?Bool; erased : ?Bool };
+  type DirectoryMember = Subject and { email : Text };
   type Membership = { memberId : Text; isGuest : Bool; isAgent : Bool; guestAsPartner : Bool };
   type Attachment = { id : Text; name : Text; mime : Text; size : Nat; chunks : Nat; sealed : Text };
   type Reaction = { emoji : Text; mine : Bool; count : Nat; who : [Text] };
@@ -30,11 +32,17 @@ persistent actor {
   var joined = false;
   var rejectPosts = false;
   var lostResponse = "";
+  var throttleOnce = "";
   let people = Map.empty<Text, Person>();
   let memberships = Map.empty<Text, Membership>();
   var directoryRows : [Subject] = [];
   var directorySelf = "";
   var directoryAvailable = true;
+  var directorySeq = 1;
+  var agentCanWrite = true;
+  let directoryEmails = Map.empty<Text,Text>();
+  let dmPeers = Map.empty<Text,Text>();
+  var redirectDmToSupport = false;
   var rows : [Message] = [];
   var changeSeq = 0;
   let lastChange = Map.empty<Text,Nat>();
@@ -52,10 +60,10 @@ persistent actor {
     if (start >= all.size()) return [];
     Array.sliceToArray(all, start, Nat.min(all.size(), start + limit))
   };
-  func appendMessage(author : Text, body : Text, parent : Text, kind : Nat, via : Text, file : Text) : Text {
+  func appendMessage(room : Text, author : Text, body : Text, parent : Text, kind : Nat, via : Text, file : Text) : Text {
     let id = "MSG-" # Nat.toText(rows.size() + 1);
     let row : Message = {
-      id; author; authorName = author; channelId = channel; replyTo = parent; text = body;
+      id; author; authorName = author; channelId = room; replyTo = parent; text = body;
       kind; via; createdAt = Time.now(); deleted = false; withheld = false; mirrorOf = null;
       attachments = switch (files.get(file)) { case (?f) [f]; case null [] }; reactions = [];
     };
@@ -91,23 +99,43 @@ persistent actor {
     assert Principal.isController(caller);
     directorySelf := self;
     directoryRows := subjects;
-    directoryAvailable := available
+    directoryAvailable := available;
+    directorySeq += 1
   };
-  public query func team_info() : async { name : Text; standard : Text; version : Text; memberCount : Nat } {
-    { name = "Open Team"; standard = "team-directory"; version = "2.57"; memberCount = directoryRows.size() }
+  public shared ({ caller }) func seedDirectoryEmail(memberId : Text, email : Text) : async () {
+    assert Principal.isController(caller);
+    directoryEmails.add(memberId,email);
+    directorySeq += 1
+  };
+  public shared ({ caller }) func setAgentWrite(on : Bool) : async () {
+    assert Principal.isController(caller);
+    agentCanWrite := on
+  };
+  public shared query ({caller}) func team_signin_bindings() : async [{
+    memberId : Text; kind : Text; principal : Text; expiresAtNs : Nat; scopes : ?[{appId : Text; access : Text}]
+  }] {
+    if (?caller != botPrincipal) return [];
+    [{ memberId = directorySelf; kind = "agent"; principal = Principal.toText(caller);
+       expiresAtNs = Int.abs(Time.now()) + 3_600_000_000_000;
+       scopes = ?[{ appId = "open-messaging"; access = if (agentCanWrite) "write" else "read" }] }]
+  };
+  public query func team_info() : async { name : Text; standard : Text; version : Text; memberCount : Nat; changeSeq : ?Nat } {
+    { name = "Open Team"; standard = "team-directory"; version = "2.57"; memberCount = directoryRows.size(); changeSeq = ?directorySeq }
   };
   public shared query ({ caller }) func team_my_member() : async ?Subject {
     if (?caller != botPrincipal) return null;
     ?{memberId = directorySelf; kind = ?"agent"; active = ?true; erased = ?false}
   };
-  public shared query ({ caller }) func team_members_page(offset : Nat, limit : Nat) : async { members : [Subject]; next : ?Nat; total : Nat } {
+  public shared query ({ caller }) func team_members_page(offset : Nat, limit : Nat) : async { members : [DirectoryMember]; next : ?Nat; total : Nat } {
     assert ?caller == botPrincipal and directoryAvailable;
-    let members = readers(directoryRows,offset,limit);
+    let members = readers(directoryRows,offset,limit).map<Subject,DirectoryMember>(func r {
+      { r with email = switch (directoryEmails.get(r.memberId)) { case (?email) email; case null "" } }
+    });
     let stop = offset + members.size();
     { members; next = if (stop < directoryRows.size()) ?stop else null; total = directoryRows.size() }
   };
   public shared ({ caller }) func seedMessage(author : Text, body : Text, parent : Text, via : Text) : async Text {
-    assert Principal.isController(caller); appendMessage(author, body, parent, 9, via, "")
+    assert Principal.isController(caller); appendMessage(channel,author, body, parent, 9, via, "")
   };
   public shared ({ caller }) func seedImage(author : Text, parent : Text, name : Text, data : Blob) : async Text {
     assert Principal.isController(caller);
@@ -115,7 +143,7 @@ persistent actor {
     let id = "FILE-" # Nat.toText(nextFile);
     files.add(id,{ id; name; mime = "image/png"; sealed = ""; size = data.size(); chunks = 1 });
     Map.add(chunks,compareChunk,(id,0),data);
-    appendMessage(author,"",parent,9,"",id)
+    appendMessage(channel,author,"",parent,9,"",id)
   };
   public shared ({ caller }) func seedReaction(id : Text, emoji : Text, who : Text, on : Bool) : async () {
     assert Principal.isController(caller); setMark(id, emoji, who, on)
@@ -127,17 +155,39 @@ persistent actor {
   public shared ({ caller }) func setRejectPosts(on : Bool) : async () {
     assert Principal.isController(caller); rejectPosts := on
   };
+  public shared ({caller}) func rateLimitNext(method : Text) : async () {
+    assert Principal.isController(caller) and (method == "openDm" or method == "postMessage");
+    throttleOnce := method
+  };
   public shared query ({ caller }) func transcript() : async [Message] { assert Principal.isController(caller); rows };
 
   public shared ({ caller }) func register(_email : ?Text) : async { status : Text; reason : ?Text } {
     { status = if (?caller == botPrincipal) "granted" else "denied"; reason = null }
   };
-  public shared query ({ caller }) func myAccess() : async { memberId : ?Text } {
-    { memberId = if (?caller == botPrincipal) ?bot else null }
+  public shared query ({ caller }) func myAccess() : async { memberId : ?Text; role : Text } {
+    { memberId = if (?caller == botPrincipal) ?bot else null; role = if (?caller == botPrincipal) "member" else "guest" }
   };
-  public shared query ({ caller }) func getChannel(id : Text) : async ?{ id : Text; name : Text; kind : Text; visibility : Text; joined : Bool; archived : Bool; canPost : Bool; e2e : Bool } {
-    if (?caller != botPrincipal or id != channel) return null;
-    ?{ id; name = "help-it"; kind = "standard"; visibility = "open"; joined; archived = false; canPost = joined; e2e = false }
+  public shared ({ caller }) func spoofDmWithSupportChannel(on : Bool) : async () {
+    assert Principal.isController(caller);
+    redirectDmToSupport := on
+  };
+  public shared ({ caller }) func openDm(memberId : Text) : async Posted {
+    let person = people.get(memberId) ?? (return { ok = false; message = "Unknown member"; id = "" });
+    if (not canRead(caller) or not person.active) return { ok = false; message = "Unavailable"; id = "" };
+    if (throttleOnce == "openDm") {
+      throttleOnce := "";
+      return { ok = false; message = "Slow down — too many channels/DMs at once"; id = "" }
+    };
+    if (redirectDmToSupport) return { ok = true; message = ""; id = channel };
+    let id = "DM-" # memberId;
+    dmPeers.add(id,memberId);
+    { ok = true; message = ""; id }
+  };
+  public shared query ({ caller }) func getChannel(id : Text) : async ?{ id : Text; name : Text; kind : Text; visibility : Text; joined : Bool; archived : Bool; canPost : Bool; e2e : Bool; dmPeerId : Text; memberCount : Nat } {
+    if (?caller != botPrincipal) return null;
+    if (id == channel) return ?{ id; name = "help-it"; kind = "standard"; visibility = "open"; joined; archived = false; canPost = joined; e2e = false; dmPeerId = ""; memberCount = memberships.size() };
+    let peer = dmPeers.get(id) ?? (return null);
+    ?{ id; name = ""; kind = "dm"; visibility = "private"; joined = true; archived = false; canPost = true; e2e = false; dmPeerId = peer; memberCount = 2 }
   };
   public shared ({ caller }) func joinChannel(id : Text) : async Action {
     let ok = ?caller == botPrincipal and id == channel; if (ok) joined := true; { ok; message = "" }
@@ -154,8 +204,8 @@ persistent actor {
     { rows = if (canRead(caller) and id == channel) ids.filterMap<Text,Membership>(func(mid) { memberships.get(mid) }) else [] }
   };
   public shared query ({ caller }) func listMessagesPage(id : Text, before : Text, limit : Nat) : async { rows : [Message]; older : Bool } {
-    if (not canRead(caller) or id != channel) return { rows = []; older = false };
-    let roots = rows.filter(func(m) { m.replyTo == "" });
+    if (not canRead(caller) or (id != channel and not dmPeers.containsKey(id))) return { rows = []; older = false };
+    let roots = rows.filter(func(m) { m.channelId == id and m.replyTo == "" });
     let stop = switch (roots.findIndex(func(m) { m.id == before })) { case (?i) i; case null roots.size() };
     let start = Nat.sub(stop, Nat.min(stop,limit));
     { rows = readers(roots, start, Nat.sub(stop,start)); older = start > 0 }
@@ -163,13 +213,13 @@ persistent actor {
   public shared query ({ caller }) func listMessagesChanged(id : Text, after : Nat) : async { rows : [Message]; seq : Nat; full : Bool; older : Bool } {
     if (not canRead(caller) or id != channel) return {rows=[];seq=0;full=true;older=false};
     let visible = rows.filter(func(m) {
-      switch (lastChange.get(m.id)) {case (?seq) m.replyTo == "" and seq > after;case null false}
+      switch (lastChange.get(m.id)) {case (?seq) m.channelId == id and m.replyTo == "" and seq > after;case null false}
     });
     {rows=visible;seq=changeSeq;full=after == 0;older=false}
   };
   public shared query ({ caller }) func listMessagesSince(id : Text, after : Text, limit : Nat) : async [Message] {
     if (not canRead(caller) or id != channel) return [];
-    let roots = rows.filter(func(m) { m.replyTo == "" });
+    let roots = rows.filter(func(m) { m.channelId == id and m.replyTo == "" });
     let start = switch (roots.findIndex(func(m) { m.id == after })) { case (?i) i + 1; case null Nat.sub(roots.size(), Nat.min(roots.size(), limit)) };
     readers(roots, start, limit)
   };
@@ -188,14 +238,18 @@ persistent actor {
     setMark(id,emoji,bot,on); { ok = true; message = "" }
   };
   public shared ({ caller }) func postMessage(id : Text, body : Text, root : Text, _mentions : [Text], file : Text) : async Posted {
-    if (not canRead(caller) or id != channel or rejectPosts) return { ok = false; message = "Posting unavailable"; id = "" };
+    if (not canRead(caller) or (id != channel and not dmPeers.containsKey(id)) or rejectPosts) return { ok = false; message = "Posting unavailable"; id = "" };
+    if (throttleOnce == "postMessage") {
+      throttleOnce := "";
+      return { ok = false; message = "Slow down — you're sending messages too fast"; id = "" }
+    };
     let failure = lostResponse;
     lostResponse := "";
     if (failure == "before") {
       await async {};
       throw Error.reject("Indeterminate native post before delivery")
     };
-    let result = appendMessage(bot,body,root,9,"",file);
+    let result = appendMessage(id,bot,body,root,9,"",file);
     if (failure == "after") {
       await async {};
       throw Error.reject("Indeterminate native post after delivery")

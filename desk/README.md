@@ -9,6 +9,8 @@ App roles are managed exclusively in [Hub → Permissions](../docs/APP-PERMISSIO
 
 Desk 0.42.0 can receive employee and contractor support requests from one Open Messaging channel. Public replies, supported images and status changes follow the ticket's original conversation. IT can move new intake while keeping existing Slack tickets reachable. The connector runs in the Desk canister and uses an OpenTeam agent grant. See [Open Messaging setup and cutover](INSTALL.md#open-messaging-support-channel).
 
+From Desk 0.42.1 and Hub 0.50.0, the same agent can send new personal Hub and app notifications by direct message. A Hub owner enables delivery once for the registered Desk. See [private notification setup](../docs/INSTALL.md#open-messaging-direct-notifications).
+
 Service management on the skewer: a request catalog with typed forms,
 checklists, approvals and SLAs; an append-only timeline per ticket; roles
 and queues from hub groups; notifications through the hub; assistive AI.

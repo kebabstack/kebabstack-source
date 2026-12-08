@@ -80,6 +80,8 @@ type ConnectorRequest__343326626 =
 type Connector__316469665 =
   {addedAt : Int; canisterId : Principal; id : Nat; name : Text; note : Text};
 type Data__265875254<K, V> = {var count : Nat__58649523; kvs : [var ?(K, V)]};
+type Envelope__585689332 =
+  {at : Int; email : Text; fromApp : Text; title : Text; url : Text};
 type Event__445430861 =
   {
     at : Int;
@@ -124,6 +126,15 @@ type Group__930697544 =
 type Internal__161573640<K, V> =
   {children : [var ?Node__430031793<K, V>]; data : Data__265875254<K, V>};
 type Invite__669811892 = {email : Text; expiresAt : Int};
+type Job__884956663 =
+  {
+    attempts : Nat;
+    due : Int;
+    envelope : ?Envelope__585689332;
+    pid : Text;
+    revision : Nat;
+    source : ?Target__686670005
+  };
 type JournalEntry__256422166 =
   {at : Int; by : Text; detail : Text; kind : Text};
 type Key__676607727 =
@@ -228,6 +239,7 @@ type Profile__537934921 =
     id : Nat;
     personalId : ?Text
   };
+type Receipt__394642495 = {detail : Text; status : Text};
 type ReportingGrant__531340435 =
   {
     capabilities : [Text];
@@ -266,6 +278,8 @@ type Review__85665861 =
     startedBy : Text;
     state : Text
   };
+type Row__358426072 =
+  {job : ?Job__884956663; pid : Text; receipt : Receipt__394642495};
 type ScimSource__155503634 =
   {
     createdAt : Int;
@@ -346,6 +360,7 @@ type SuiteToken__720076457 =
   };
 type SyncStat__222910615 =
   {at : Int; detail : Text; fetched : Nat; ok : Bool};
+type Target__686670005 = {canisterId : Principal; id : Nat};
 type UserRec__774488424 =
   {
     activeIdp : Bool;
@@ -542,6 +557,8 @@ actor {
   stable lifecycleSources :
     {var root : Node__430031793<Text, Int>; var size : Nat__58649523};
   stable var lunchCanister : Text;
+  stable var messagingRevision : Nat;
+  stable var messagingTarget : ?Target__686670005;
   stable var nextAccessRequestId : Nat;
   stable var nextAppLinkId : Nat;
   stable var nextAssistantId : Nat;
@@ -556,6 +573,15 @@ actor {
   stable var nextScimSourceId : Nat;
   stable var nextSlackBotId : Nat;
   stable var nextSsoId : Nat;
+  stable noticeRelay :
+    {
+      byKey : Map__386906547<Text, Nat>;
+      counts : Map__386906547<Text, Nat>;
+      due : Map__386906547<(Int, Nat), Bool>;
+      evicted : Map__386906547<(Int, Nat), Bool>;
+      optOut : Map__386906547<Text, Bool>;
+      rows : Map__386906547<Nat, Row__358426072>
+    };
   stable notifDedupe :
     {var root : Node__430031793<Text, Int>; var size : Nat__58649523};
   stable notifSlackOptOut :

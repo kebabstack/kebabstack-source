@@ -634,7 +634,10 @@ city^=Remote"></textarea>
     <label style="display:flex; align-items:center; gap:7px; font:400 12px var(--ks-ui); color:var(--ks-fg-secondary); cursor:pointer">
       <input type="checkbox" id="pNotifSlack" style="width:auto; margin:0"> Also send me a Slack message
     </label>
-    <span id="pNotifStatus" class="status" style="margin-left:auto"></span>
+    <label style="display:flex; align-items:center; gap:7px; font:400 12px var(--ks-ui); color:var(--ks-fg-secondary); cursor:pointer">
+      <input type="checkbox" id="pNotifMessaging" disabled style="width:auto; margin:0"> Also send me an Open Messaging DM
+    </label>
+    <span id="pNotifStatus" class="status" role="status" style="margin-left:auto"></span>
   </div>
   <div id="pMenu" hidden="">
     <div class="kv" style="margin-bottom:8px">Your picture — shown in every app.</div>
@@ -1045,7 +1048,7 @@ city^=Remote"></textarea>
 <details id="doc-connect"><summary>Connect an app, external software or a website?</summary><p><a href="#/apps/connect">Connect an app</a> offers three paths. Hub apps receive ticket sign-in and an allowed directory. External software uses OpenID Connect. A website is only a link and receives no Hub ticket. Menu visibility and access are separate choices.</p></details>
 <details id="doc-lanes"><summary>Which data does an app receive?</summary><p>Apps → the app → shared data controls optional profile, groups, avatars, notifications and service credentials. Identity and the central permission decision are essential to authorization. Turning off a profile field is not a way to revoke an app role.</p></details>
 <details id="doc-governance"><summary>What are Requests &amp; reviews for?</summary><p>They manage access-list apps and temporary group membership. They do not replace the central policies of the six tools. Previous reviews for centralized apps are historical records; use Permissions for their current roles.</p></details>
-<details id="doc-notify"><summary>Notifications, Slack and AI</summary><p>Notifications contain a title and a link; content stays in its app. Slack delivery is optional and follows user preferences. Apps with AI access receive the configured provider credentials and send their own requests. Personal assistants use their owner’s app rights, not independent administrator rights.</p></details></div></div>
+<details id="doc-notify"><summary>Notifications, Slack and AI</summary><p>Notifications contain a title and a link; content stays in its app. Slack and Open Messaging offer optional direct messages with separate user preferences. Apps with AI access receive the configured provider credentials and send their own requests. Personal assistants use their owner’s app rights, not independent administrator rights.</p></details></div></div>
 <div class="spane" data-pane="howit-backups"><div class="card guide-faq">
 <details id="doc-backup"><summary>How should I use backups?</summary><p>Check protected services and schedules in <a href="#/backups">Backups</a>. Snapshots belong to individual services, not an atomic copy of the entire suite. Taking one can briefly pause that service. A restore replaces current data with the snapshot, so review the selected service and timestamp carefully.</p></details>
 <details id="doc-kitchen"><summary>How are apps installed and updated?</summary><p>Use <a href="#/apps/catalogue">Apps → Add app</a> to install a suite app or connect existing software. Under <a href="#/apps/updates">Apps → Updates</a>, owners review published releases, see their notes and update the selected installation. Backend and frontend are snapshotted first; frontend files are published together and the completed release is verified. A failed step remains visible in History. Recovery is deliberate: restoring business data is never automatic.</p><p>Your operator publishes tested releases once using the release CLI. Hub and CLI use the same packages and update jobs. The package store is infrastructure; nobody needs to maintain a separate “Pantry” in their daily work. Direct deployments appear as current only when both parts match the published release. External integrations such as Lunch keep their own update process and directory sync. The update service itself is maintained by an operator.</p><p>New central-permission apps need a saved policy in <a href="#/permissions">Permissions</a> before their first protected sign-in. Updating software never grants new data lanes or changes app roles.</p></details>
@@ -1263,6 +1266,15 @@ icp canister call backend setHub '("<span id="bkHubId"></span>")' -e ic</div>
       </div>
       </div>
       <div class="spane" data-spane="notify">
+      <section class="card hidden" id="omDeliveryPanel" aria-labelledby="omDeliveryHeading">
+        <h3 id="omDeliveryHeading">Open Messaging notifications</h3>
+        <p class="kv">Send new Hub and app notifications as private messages from your configured Desk bot. People can turn these messages off in their Hub notification preferences.</p>
+        <form id="omDeliveryForm" class="row">
+          <div><label for="omDeliveryConnector">Deliver through</label><select id="omDeliveryConnector" disabled><option value="">Off</option></select></div>
+          <div class="btnrow"><button id="omDeliverySave" class="primary" disabled>Save delivery settings</button></div>
+        </form>
+        <p id="omDeliveryStatus" class="status" role="status"></p>
+      </section>
       <section class="card hidden" id="falconPanel"><h3>CrowdStrike Falcon</h3>
       <p>Send endpoint alerts to internal support and acknowledge them when taking a ticket.</p>
       <form id="falconForm"><div class="row">
@@ -1294,11 +1306,11 @@ icp canister call backend setHub '("<span id="bkHubId"></span>")' -e ic</div>
           <div class="kv" style="margin-bottom:6px"><b>Tool access</b> — which connected tools may FETCH which bot's credentials (token + signing secret) via <code>hub_slackCredentials</code>. Tools stop owning Slack config: rotate a token here and every assigned tool picks it up on its next hub pull.</div>
           <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table><thead id="skAsgHead"></thead><tbody id="skAsg"></tbody></table></div>
         </div>
-        <div style="margin-top:14px">
-          <div class="kv" style="margin-bottom:6px">Latest deliveries (newest first):</div>
-          <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table data-ks-table><thead><tr><th data-ks-sort="none">When</th><th>To</th><th>App</th><th>Title</th><th>Slack</th></tr></thead><tbody id="skLog"></tbody></table></div>
-        </div>
       </div>
+      <section class="card" aria-labelledby="deliveryLogHeading">
+          <h3 id="deliveryLogHeading">Latest notification deliveries</h3>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table data-ks-table><thead><tr><th data-ks-sort="none">When</th><th>To</th><th>App</th><th>Title</th><th>Slack</th><th>Open Messaging</th></tr></thead><tbody id="skLog"></tbody></table></div>
+      </section>
       </div><!-- /spane notify -->
       <div class="spane" data-spane="oidc">
       <div class="card">
@@ -1422,7 +1434,7 @@ Who can actually log in is decided by the hub either way: only synced, ACTIVE us
 
 <script>
 const BACKEND_CANISTER_ID = "__BACKEND_CANISTER_ID__";
-const HUB_VERSION = "0.49.0"; // written by hub/tools/sync-sdk.py from hub/mops.toml — do not edit by hand
+const HUB_VERSION = "0.50.0"; // written by hub/tools/sync-sdk.py from hub/mops.toml — do not edit by hand
 const IC_HOST = "https://icp0.io";
 const II_URL = "https://identity.internetcomputer.org";
 
@@ -1454,6 +1466,7 @@ const idlFactory = ({ IDL }) => {
   const Result = IDL.Variant({ err: IDL.Text, ok: Evidence });
   const ReportingScope = IDL.Record({ id: IDL.Nat, name: IDL.Text });
   const ReportingGrant = IDL.Record({ capabilities: IDL.Vec(IDL.Text), projectId: IDL.Nat, subject: IDL.Variant({ group: IDL.Nat, person: IDL.Text }) });
+  const Receipt = IDL.Record({ detail: IDL.Text, status: IDL.Text });
   const Progress = IDL.Record({ bindings: IDL.Vec(IDL.Text), checkedAt: IDL.Int, open: IDL.Nat, sources: IDL.Nat, state: IDL.Text, total: IDL.Nat });
   const ProfileView = IDL.Record({ active: IDL.Bool, days: IDL.Nat, id: IDL.Nat, name: IDL.Text, sources: IDL.Vec(Source__1) });
   const GroupGrant = IDL.Record({ id: IDL.Nat, role: IDL.Text });
@@ -1474,6 +1487,7 @@ const idlFactory = ({ IDL }) => {
   const OidcClientArgs = IDL.Record({ access: AccessPolicy, alg: IDL.Text, consent: IDL.Text, isPublic: IDL.Bool, lanes: IDL.Vec(IDL.Text), name: IDL.Text, note: IDL.Text, redirectUris: IDL.Vec(IDL.Text), tileUrl: IDL.Text });
   const OidcAuthReq = IDL.Record({ clientId: IDL.Text, codeChallenge: IDL.Text, codeChallengeMethod: IDL.Text, nonce: IDL.Text, prompt: IDL.Text, redirectUri: IDL.Text, responseType: IDL.Text, scope: IDL.Text, state: IDL.Text });
   const Notification = IDL.Record({ at: IDL.Int, email: IDL.Text, fromApp: IDL.Text, id: IDL.Nat, kind: IDL.Text, read: IDL.Bool, slack: IDL.Text, title: IDL.Text, url: IDL.Text });
+  const NoticeChoice = IDL.Record({ id: IDL.Nat, name: IDL.Text });
   const Manifest = IDL.Record({ description: IDL.Text, name: IDL.Text, needs: IDL.Vec(IDL.Text), version: IDL.Text, wants: IDL.Vec(IDL.Text) });
   const LunchSummary = IDL.Record({ dates: IDL.Vec(IDL.Text), recent: IDL.Vec(IDL.Text), thisMonth: IDL.Nat, total: IDL.Nat });
   const JournalEntry = IDL.Record({ at: IDL.Int, by: IDL.Text, detail: IDL.Text, kind: IDL.Text });
@@ -1561,6 +1575,7 @@ const idlFactory = ({ IDL }) => {
     getJournal: IDL.Func([], [IDL.Vec(JournalEntry)], ["query"]),
     getJwk: IDL.Func([IDL.Nat], [IDL.Text], ["query"]),
     getLive: IDL.Func([IDL.Nat], [IDL.Text], ["query"]),
+    getOpenMessagingDeliveryConfig: IDL.Func([], [IDL.Record({ choices: IDL.Vec(NoticeChoice), connectorId: IDL.Opt(IDL.Nat), failed: IDL.Nat, queued: IDL.Nat, revision: IDL.Nat, sent: IDL.Nat, skipped: IDL.Nat, unconfirmed: IDL.Nat })], ["query"]),
     getSettings: IDL.Func([], [IDL.Record({ autoSyncSecs: IDL.Nat })], ["query"]),
     getSetup: IDL.Func([], [IDL.Record({ directoryMode: IDL.Text, orgName: IDL.Text, setupDone: IDL.Bool })], ["query"]),
     getUser: IDL.Func([IDL.Text], [IDL.Opt(UserView)], ["query"]),
@@ -1583,6 +1598,7 @@ const idlFactory = ({ IDL }) => {
     hub_lifecycleEvents: IDL.Func([IDL.Nat], [Batch], ["query"]),
     hub_notificationDelivery: IDL.Func([IDL.Text], [IDL.Opt(IDL.Text)], ["query"]),
     hub_notify: IDL.Func([IDL.Record({ dedupeKey: IDL.Text, email: IDL.Text, kind: IDL.Text, title: IDL.Text, url: IDL.Text })], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
+    hub_openMessagingDelivery: IDL.Func([IDL.Text], [IDL.Opt(IDL.Text)], ["query"]),
     hub_slackCredentials: IDL.Func([], [IDL.Vec(IDL.Record({ id: IDL.Nat, name: IDL.Text, signingSecret: IDL.Text, teamName: IDL.Text, token: IDL.Text }))], ["query"]),
     hub_supportContext: IDL.Func([IDL.Text, IDL.Text, IDL.Nat], [Context], []),
     hub_supportSources: IDL.Func([IDL.Text], [IDL.Vec(Source)], ["query"]),
@@ -1614,7 +1630,7 @@ const idlFactory = ({ IDL }) => {
     listOpenTeamSources: IDL.Func([], [IDL.Vec(IDL.Record({ config: OpenTeamConfig, id: IDL.Nat, lastSuccess: IDL.Opt(IDL.Record({ at: IDL.Int, seq: IDL.Nat, version: IDL.Text })) }))], ["query"]),
     listPersonRoles: IDL.Func([], [IDL.Vec(IDL.Record({ active: IDL.Bool, displayName: IDL.Text, email: IDL.Text, role: IDL.Text }))], ["query"]),
     listPrincipalLinks: IDL.Func([], [IDL.Vec(IDL.Record({ email: IDL.Text, principal: IDL.Text }))], ["query"]),
-    listRecentNotifications: IDL.Func([], [IDL.Vec(Notification)], ["query"]),
+    listRecentNotifications: IDL.Func([], [IDL.Vec(IDL.Record({ at: IDL.Int, email: IDL.Text, fromApp: IDL.Text, id: IDL.Nat, kind: IDL.Text, openMessaging: IDL.Opt(Receipt), read: IDL.Bool, slack: IDL.Text, title: IDL.Text, url: IDL.Text }))], ["query"]),
     listReviewItems: IDL.Func([IDL.Nat], [IDL.Vec(ReviewItem)], ["query"]),
     listReviews: IDL.Func([], [IDL.Vec(IDL.Record({ decided: IDL.Nat, items: IDL.Nat, overdue: IDL.Bool, removed: IDL.Nat, review: Review }))], ["query"]),
     listScimSources: IDL.Func([], [IDL.Vec(ScimSourceView)], ["query"]),
@@ -1631,6 +1647,7 @@ const idlFactory = ({ IDL }) => {
     myAssistants: IDL.Func([IDL.Text], [IDL.Vec(AssistantView)], ["query"]),
     myAvatarPortal: IDL.Func([IDL.Text], [IDL.Opt(IDL.Vec(IDL.Nat8))], ["query"]),
     myNotifications: IDL.Func([IDL.Text, IDL.Nat], [IDL.Record({ items: IDL.Vec(Notification), slackDm: IDL.Bool, total: IDL.Nat, unread: IDL.Nat })], ["query"]),
+    myOpenMessagingPref: IDL.Func([IDL.Text], [IDL.Opt(IDL.Bool)], ["query"]),
     myReviewItems: IDL.Func([IDL.Text], [IDL.Vec(IDL.Record({ dueAt: IDL.Int, item: ReviewItem, reviewName: IDL.Text }))], ["query"]),
     myRole: IDL.Func([], [IDL.Text], ["query"]),
     oidcAuthorize: IDL.Func([IDL.Text, OidcAuthReq], [IDL.Record({ code: IDL.Text, detail: IDL.Text, iss: IDL.Text, ok: IDL.Bool, redirectUri: IDL.Text })], []),
@@ -1639,6 +1656,7 @@ const idlFactory = ({ IDL }) => {
     oidcPrepareKeys: IDL.Func([], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     oidcPreview: IDL.Func([IDL.Text, IDL.Text, IDL.Text], [IDL.Record({ consented: IDL.Bool, detail: IDL.Text, displayName: IDL.Text, email: IDL.Text, name: IDL.Text, ok: IDL.Bool, shares: IDL.Vec(IDL.Text) })], ["query"]),
     oidcRotateKey: IDL.Func([], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
+    openMessagingNotificationDelivery: IDL.Func([IDL.Text, IDL.Nat], [IDL.Opt(IDL.Text)], ["query"]),
     openTeamAuthConfig: IDL.Func([], [AuthConfig], ["query"]),
     openTeamAuthLinks: IDL.Func([], [IDL.Vec(IDL.Record({ linked: IDL.Bool, memberId: IDL.Text, pid: IDL.Text }))], ["query"]),
     operationsDisplayAdmin: IDL.Func([], [IDL.Record({ canManage: IDL.Bool, displays: IDL.Vec(View) })], ["query"]),
@@ -1727,8 +1745,10 @@ const idlFactory = ({ IDL }) => {
     setLocalUserActive: IDL.Func([IDL.Text, IDL.Bool], [IDL.Bool], []),
     setLunchCanister: IDL.Func([IDL.Text], [IDL.Bool], []),
     setMyAvatar: IDL.Func([IDL.Text, IDL.Vec(IDL.Nat8)], [IDL.Bool], []),
+    setMyOpenMessagingPref: IDL.Func([IDL.Text, IDL.Bool], [IDL.Bool], []),
     setNotifSlackPref: IDL.Func([IDL.Text, IDL.Bool], [IDL.Bool], []),
     setOidcOrigins: IDL.Func([IDL.Text, IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
+    setOpenMessagingDeliveryConfig: IDL.Func([IDL.Opt(IDL.Nat), IDL.Nat], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     setOpenTeamAuthConfig: IDL.Func([IDL.Opt(IDL.Principal), IDL.Bool, IDL.Nat], [AuthResult], []),
     setOpenTeamScope: IDL.Func([IDL.Nat, OpenTeamConfig, OpenTeamConfig], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
     setPersonRole: IDL.Func([IDL.Text, IDL.Text], [IDL.Record({ detail: IDL.Text, ok: IDL.Bool })], []),
@@ -3843,7 +3863,17 @@ async function mountPortalTopbar(u) {
     theme: { get: () => (document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"), set: applyTheme },
     ids: { avatar: "pAviTop", identName: "pNameTop", theme: "pThemeBtn", bell: "pBell", badge: "pBellN", brandLogo: "pLogo", brandHome: "pBrandHome" },
     identSection: (box) => { const tpl = $("pMenu"); while (tpl.firstChild) box.appendChild(tpl.firstChild); },
-    notifFooter: (box) => { const tpl = $("pNotifFootTpl"); while (tpl.firstChild) box.appendChild(tpl.firstChild); portalTopbarActor().myNotifications(pTok(), 1n).then((r) => { $("pNotifSlack").checked = r.slackDm; }).catch(() => {}); },
+    notifFooter: (box) => {
+      const tpl = $("pNotifFootTpl");
+      while (tpl.firstChild) box.appendChild(tpl.firstChild);
+      const actor = portalTopbarActor(), token = pTok();
+      actor.myNotifications(token, 1n).then(r => { $("pNotifSlack").checked = r.slackDm; }).catch(() => {});
+      actor.myOpenMessagingPref(token).then(pref => {
+        if (token !== pTok() || !pref.length) return;
+        $("pNotifMessaging").checked = pref[0];
+        $("pNotifMessaging").disabled = false;
+      }).catch(() => setStatus("pNotifStatus", "err", "Open Messaging preference unavailable."));
+    },
     onSignOut: ssoSignOut,
   });
   return portalTopbar;
@@ -3854,6 +3884,18 @@ $("pNotifSlack").onchange = async () => {
     const ok = await pActor().setNotifSlackPref(pTok(), $("pNotifSlack").checked);
     setStatus("pNotifStatus", ok ? "ok" : "err", ok ? "saved" : "failed");
   } catch (e) { setStatus("pNotifStatus", "err", "failed"); }
+};
+
+$("pNotifMessaging").onchange = async event => {
+  const input = event.currentTarget, enabled = input.checked;
+  input.disabled = true;
+  try {
+    if (!await pActor().setMyOpenMessagingPref(pTok(), enabled)) throw Error("Session expired");
+    setStatus("pNotifStatus", "ok", "Preference saved.");
+  } catch {
+    input.checked = !enabled;
+    setStatus("pNotifStatus", "err", "Could not save the Open Messaging preference.");
+  } finally { input.disabled = false; }
 };
 
 // ---------- portal sub-pages ----------
@@ -4303,10 +4345,72 @@ for(const [id,method] of [["falconSync","syncFalcon"],["falconRemove","disconnec
   $(id).disabled=true;
   try { await backend[method](); await refreshFalcon(); } catch { $("falconHealth").textContent="Action failed. Refresh and retry."; } finally { $(id).disabled=false; }
 };
+let omDeliveryConfig;
+let omDeliveryRequest = 0;
+async function refreshOpenMessagingAdmin() {
+  const panel = $("omDeliveryPanel"), select = $("omDeliveryConnector"), save = $("omDeliverySave");
+  const request = ++omDeliveryRequest;
+  panel.classList.toggle("hidden", window._role !== "owner");
+  if (window._role !== "owner") return;
+  try {
+    const cfg = await backend.getOpenMessagingDeliveryConfig();
+    if (request !== omDeliveryRequest) return;
+    const selected = cfg.connectorId.map(String)[0] || "";
+    select.replaceChildren(new Option("Off", ""));
+    for (const connector of cfg.choices) select.add(new Option(connector.name, String(connector.id)));
+    if (selected && !Array.from(select.options).some(o => o.value === selected)) {
+      select.add(new Option("Previously configured Desk (unavailable)", selected));
+    }
+    select.value = selected;
+    omDeliveryConfig = cfg;
+    select.disabled = false;
+    save.disabled = true;
+    const counts = `${cfg.queued} queued · ${cfg.sent} sent · ${cfg.skipped} skipped · ${cfg.failed} failed · ${cfg.unconfirmed} unconfirmed`;
+    setStatus("omDeliveryStatus", "", selected ? counts : "Delivery is off.");
+  } catch {
+    if (request !== omDeliveryRequest) return;
+    select.disabled = true;
+    save.disabled = true;
+    setStatus("omDeliveryStatus", "err", "Could not load Open Messaging delivery settings.");
+  }
+}
+$("omDeliveryConnector").onchange = () => {
+  $("omDeliverySave").disabled = !omDeliveryConfig ||
+    $("omDeliveryConnector").value === (omDeliveryConfig.connectorId.map(String)[0] || "");
+};
+$("omDeliveryForm").onsubmit = async event => {
+  event.preventDefault();
+  if (!omDeliveryConfig || $("omDeliverySave").disabled) return;
+  const select = $("omDeliveryConnector"), selected = select.value;
+  select.disabled = true;
+  $("omDeliverySave").disabled = true;
+  try {
+    const result = await backend.setOpenMessagingDeliveryConfig(selected ? [BigInt(selected)] : [], omDeliveryConfig.revision);
+    await refreshOpenMessagingAdmin();
+    if (!result.ok) setStatus("omDeliveryStatus", "err", result.detail);
+  } catch {
+    await refreshOpenMessagingAdmin();
+    setStatus("omDeliveryStatus", "err", "Could not confirm the update. Check the selected Desk before retrying.");
+  }
+};
+async function refreshDeliveryLog() {
+  try {
+    const log = await backend.listRecentNotifications();
+    $("skLog").innerHTML = log.map((n) => `
+      <tr><td style="white-space:nowrap">${ts(n.at)}</td><td class="mono">${esc(n.email)}</td><td>${esc(n.fromApp)}</td>
+      <td>${esc(n.title)}</td><td>${esc(n.slack)}${n.read ? ' · <span class="kv">read</span>' : ""}</td>
+      <td>${n.openMessaging?.length ? esc([n.openMessaging[0].status, n.openMessaging[0].detail].filter(Boolean).join(" · ")) : "—"}</td></tr>`).join("")
+      || '<tr><td colspan="6" class="kv">no notifications yet — tools call hub_notify to appear here</td></tr>';
+  } catch {
+    $("skLog").innerHTML = '<tr><td colspan="6">Could not load notification deliveries.</td></tr>';
+  }
+}
 async function refreshSlackAdmin() {
+  void refreshDeliveryLog();
+  void refreshOpenMessagingAdmin();
   void refreshFalcon();
   try {
-    const [cfg, log, conns] = await Promise.all([backend.listSlackBots(), backend.listRecentNotifications(), backend.listConnectors()]);
+    const [cfg, conns] = await Promise.all([backend.listSlackBots(), backend.listConnectors()]);
     SK.bots = cfg.bots;
     SK.conns = conns;
     SK.asg = new Map(cfg.assignments.map(([c, b]) => [Number(c), b.map(Number)]));
@@ -4329,10 +4433,7 @@ async function refreshSlackAdmin() {
       return `<tr><td>${esc(c.name)}</td>${realBots.map((b) => `
         <td><input type="checkbox" style="width:auto" data-skasg="${c.id}" data-bot="${b.id}" ${mine.includes(Number(b.id)) ? "checked" : ""} onchange="skSaveAsg(${c.id})"></td>`).join("")}</tr>`;
     }).join("") || '<tr><td class="kv">no connectors registered yet</td></tr>';
-    $("skLog").innerHTML = log.map((n) => `
-      <tr><td style="white-space:nowrap">${ts(n.at)}</td><td class="mono">${esc(n.email)}</td><td>${esc(n.fromApp)}</td>
-      <td>${esc(n.title)}</td><td>${esc(n.slack)}${n.read ? ' · <span class="kv">read</span>' : ""}</td></tr>`).join("")
-      || '<tr><td colspan="5" class="kv">no notifications yet — tools call hub_notify to appear here</td></tr>';
+
   } catch (e) { console.error(e); }
 }
 $("skEnabled").onchange = async () => {

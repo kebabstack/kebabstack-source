@@ -1,5 +1,9 @@
 # Changelog — kebab-stack desk
 
+## [0.42.1] — 2026-12-08
+
+- The sponsored Desk agent can deliver private notifications for its paired Hub. It matches an active employee or contractor across OpenTeam and Open Messaging and checks the private conversation before sending the app link. Repeated requests for the same notification share a delivery receipt.
+
 ## [0.42.0] — 2026-12-02
 
 - Connect one Open Messaging support channel through a sponsored OpenTeam agent. New messages become internal tickets. Public comments, supported images, completion and reopen actions follow the linked thread.

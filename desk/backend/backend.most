@@ -22,6 +22,8 @@ type Attachment__468265242 =
     sealed : Text;
     size : Nat
   };
+type Attempt__1042954559 =
+  {before : Text; config : Config__3784743; conversation : Text};
 type Audience__241913484 = {#public_; #workspace};
 type Audit__500806515 =
   {action : Text; at : Int; by : Text; reason : Text; recordId : Nat};
@@ -45,6 +47,7 @@ type ClosedRange__141979310 = {endAt : Int; projectId : Nat; startAt : Int};
 type Column__43375615 = {#active; #done; #planned; #waiting};
 type CompletionReview__673390359 =
   {attempts : Nat; done : Bool; retryAt : Int; revision : Int};
+type Config__3784743 = {agent : Text; backend : Text; directory : Principal};
 type Config__737424465 =
   {
     at : Int;
@@ -117,6 +120,7 @@ type Delivery__845387396 =
     stage : Nat;
     status : {#accepted; #cancelled; #failed; #pending}
   };
+type Entry__916489278 = {fingerprint : Blob; var state : ?State__372355874};
 type Erasure__198205922 =
   {
     createdAt : Int;
@@ -398,6 +402,7 @@ type Notice__935769535 =
   };
 type NotifyRecord__616662913 =
   {at : Int; detail : Text; email : Text; ok : Bool; title : Text};
+type Outcome__542970033 = {detail : Text; status : Text};
 type Override__569529108 = {assignee : Text; typeId : Nat};
 type Payload__913398280 =
   {
@@ -768,6 +773,8 @@ type Source__1071702893 =
     service : Text;
     testedAt : Int
   };
+type State__372355874 =
+  {#attempt : Attempt__1042954559; #closed : Outcome__542970033; #sent};
 type Step__491210899 =
   {
     approval : Bool;
@@ -1175,6 +1182,11 @@ actor {
     };
   stable openMessagingNames :
     {var root : Node__430031793<Text, Text>; var size : Nat__58649523};
+  stable openMessagingNotices :
+    {
+      var root : Node__430031793<Text, Entry__916489278>;
+      var size : Nat__58649523
+    };
   stable var orgName : Text;
   stable var owner : ?Principal;
   stable people :

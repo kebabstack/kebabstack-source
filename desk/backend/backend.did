@@ -614,6 +614,11 @@ type Recipe =
    timezone: text;
    weeks: nat;
  };
+type Readiness =
+ record {
+   detail: text;
+   ok: bool;
+ };
 type Rates =
  record {
    holiday: nat;
@@ -888,6 +893,11 @@ type Override =
    assignee: text;
    typeId: nat;
  };
+type Outcome =
+ record {
+   detail: text;
+   status: text;
+ };
 type NotifyRecord =
  record {
    at: int;
@@ -895,6 +905,14 @@ type NotifyRecord =
    email: text;
    ok: bool;
    title: text;
+ };
+type Notice__1 =
+ record {
+   email: text;
+   fromApp: text;
+   id: nat;
+   title: text;
+   url: text;
  };
 type Notice =
  record {
@@ -1905,6 +1923,7 @@ service : {
                     cancel;
                     decline;
                   }) -> (Result);
+  deliverOpenMessagingNotice: (n: Notice__1) -> (Outcome);
   directory: (tok: text, q: text) ->
    (vec record {
           department: text;
@@ -2113,6 +2132,8 @@ service : {
         }) query;
   oncallWorkspace: (tok: text, id: nat) -> (opt Workspace) query;
   openMessagingDeliveryReview: (tok: text) -> (opt Review) query;
+  openMessagingNoticeReady: () -> (Readiness);
+  openMessagingNoticeStatus: (id: nat) -> (opt Outcome) query;
   openMessagingStatus: (tok: text) -> (opt Status) query;
   openOncallIncident: (tok: text, key: text, input: Input__3) -> (Result);
   pauseOpenMessaging: (tok: text) -> (MessagingResult);

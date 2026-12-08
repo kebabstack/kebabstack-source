@@ -6,6 +6,7 @@ import WorkLogic "workboard/Logic";
 import WorkApi "workboard/Api";
 import Assignment "Assignment";
 import OM "OpenMessaging";
+import OMNotice "OpenMessagingNotice";
 /// kebab-stack desk — service management on the skewer.
 ///
 /// Requests from a catalog (typed fields, checklist, queue, approval, SLA),
@@ -175,7 +176,7 @@ persistent actor Desk {
   // config
   // =====================================================================
   var hubId : Text = ""; // hub BACKEND canister id
-  transient let BUILD_VERSION : Text = "0.42.0"; // = mops.toml version = CHANGELOG section
+  transient let BUILD_VERSION : Text = "0.42.1"; // = mops.toml version = CHANGELOG section
   var owner : ?Principal = null; // controller who ran setHub (CLI bootstrap)
   var appUrl : Text = ""; // this desk's frontend URL (deep links in notifications)
   var orgName : Text = "";
@@ -3252,6 +3253,45 @@ persistent actor Desk {
   // state commit, so Slack's retries turn into no-ops.
   let openMessaging = OM.init();
   let openMessagingDir = OM.initDirectory();
+
+  let openMessagingNotices = OMNotice.init();
+  transient let noticesInFlight = Map.empty<Text, Int>();
+
+  func noticeConfig(caller : Principal) : ?OMNotice.Config {
+    if (hubId != Principal.toText(caller) or migrating() or openMessaging.backend == "" or openMessaging.memberId == "") return null;
+    let directory = OM.directory(openMessagingDir) ?? (return null);
+    ?{ backend = openMessaging.backend; agent = openMessaging.memberId; directory }
+  };
+  public shared ({caller}) func openMessagingNoticeReady() : async OMNotice.Readiness {
+    if (Principal.isAnonymous(caller) or hubId == "" or Principal.toText(caller) != hubId)
+      return { ok = false; detail = "Only the configured Hub can verify private delivery." };
+    if (migrating()) return { ok = false; detail = "Wait for Desk's identity migration to complete." };
+    if (openMessaging.backend == "" or openMessaging.memberId == "") return { ok = false; detail = "In Desk, configure the OpenMessaging backend and bind the sponsored Desk agent." };
+    let cfg = noticeConfig(caller) ?? (return { ok = false; detail = "In Desk, configure and verify the OpenTeam directory for the OpenMessaging agent." });
+    await* OMNotice.ready(cfg, Principal.fromActor(Desk), func() = noticeConfig(caller))
+  };
+  public shared query ({caller}) func openMessagingNoticeStatus(id : Nat) : async ?OMNotice.Outcome {
+    if (hubId == "" or Principal.isAnonymous(caller) or Principal.toText(caller) != hubId) return null;
+    OMNotice.status(openMessagingNotices, caller, id)
+  };
+  // The configured Hub authenticates the producer, checks preferences and owns
+  // each stable notification ID. A retry from a different Hub is a different job.
+  public shared ({caller}) func deliverOpenMessagingNotice(n : OMNotice.Notice) : async OMNotice.Outcome {
+    if (hubId == "" or Principal.isAnonymous(caller) or Principal.toText(caller) != hubId)
+      return { status = "failed"; detail = "Only the configured Hub can submit a notice." };
+    func current() : ?OMNotice.Config = noticeConfig(caller);
+    let key = Principal.toText(caller) # "/" # Nat.toText(n.id);
+    let since = Time.now();
+    switch (noticesInFlight.get(key)) {
+      case (?started) { if (since - started < 180_000_000_000) return { status = "retry"; detail = "Private delivery is already in progress." } };
+      case null {}
+    };
+    noticesInFlight.add(key, since);
+    let result = try { await* OMNotice.deliver(openMessagingNotices, caller, n, current) }
+      catch (_) { { status = "unconfirmed"; detail = "Private delivery could not be confirmed." } };
+    if (noticesInFlight.get(key) == ?since) noticesInFlight.remove(key);
+    result
+  };
   transient var openMessagingBusy = false;
   let slackThreadsOnly = Map.empty<Nat, Bool>();
   type MessagingResult = { ok : Bool; detail : Text };

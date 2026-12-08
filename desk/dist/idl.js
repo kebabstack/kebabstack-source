@@ -79,6 +79,7 @@ export const idlFactory = ({ IDL }) => {
   const ReportingScope = IDL.Record({ id: IDL.Nat, name: IDL.Text });
   const RecordState = IDL.Variant({ approved: IDL.Null, confirmed: IDL.Null, disputed: IDL.Null, excluded: IDL.Null, pending: IDL.Null });
   const Record = IDL.Record({ breakMinutes: IDL.Nat, confirmedAt: IDL.Int, confirmedBy: IDL.Text, delta: IDL.Int, endAt: IDL.Int, id: IDL.Nat, kind: Kind, layer: IDL.Nat, name: IDL.Text, note: IDL.Text, periodId: IDL.Nat, personId: IDL.Text, reason: IDL.Text, reviewedAt: IDL.Int, reviewedBy: IDL.Text, sourceKey: IDL.Text, startAt: IDL.Int, state: RecordState });
+  const Readiness = IDL.Record({ detail: IDL.Text, ok: IDL.Bool });
   const QueuePage = IDL.Record({ next: IDL.Opt(IDL.Nat), rows: IDL.Vec(TicketRow), total: IDL.Nat });
   const Publication = IDL.Record({ acceptedGaps: IDL.Bool, at: IDL.Int, by: IDL.Text, names: IDL.Vec(Person) });
   const Impact = IDL.Variant({ degraded: IDL.Null, maintenance: IDL.Null, outage: IDL.Null });
@@ -110,7 +111,9 @@ export const idlFactory = ({ IDL }) => {
   const Page = IDL.Record({ audience: Audience, checkedAt: IDL.Int, description: IDL.Text, notices: IDL.Vec(PublicNotice), services: IDL.Vec(Service), slug: IDL.Text, title: IDL.Text });
   const Overview = IDL.Record({ canManage: IDL.Bool, deliveryReady: IDL.Bool, incidents: IDL.Vec(Incident), policy: IDL.Opt(Policy__1) });
   const Override = IDL.Record({ assignee: IDL.Text, typeId: IDL.Nat });
+  const Outcome = IDL.Record({ detail: IDL.Text, status: IDL.Text });
   const NotifyRecord = IDL.Record({ at: IDL.Int, detail: IDL.Text, email: IDL.Text, ok: IDL.Bool, title: IDL.Text });
+  const Notice__1 = IDL.Record({ email: IDL.Text, fromApp: IDL.Text, id: IDL.Nat, title: IDL.Text, url: IDL.Text });
   const Notice = IDL.Record({ at: IDL.Int, by: IDL.Text, endsAt: IDL.Int, generation: IDL.Nat, id: IDL.Nat, impact: Impact, incidentId: IDL.Nat, message: IDL.Text, phase: Phase, projectId: IDL.Nat, requestKey: IDL.Text, revision: IDL.Nat, services: IDL.Vec(IDL.Text), startsAt: IDL.Int, title: IDL.Text, updatedAt: IDL.Int, updates: IDL.Vec(Update), withdrawnAt: IDL.Int });
   const MessagingResult = IDL.Record({ detail: IDL.Text, ok: IDL.Bool });
   const Mapping = IDL.Record({ payrollId: IDL.Text, personId: IDL.Text });
@@ -212,6 +215,7 @@ export const idlFactory = ({ IDL }) => {
     decideOncallCover: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, IDL.Nat, IDL.Variant({ accept: IDL.Null, cancel: IDL.Null, decline: IDL.Null })], [Result], []),
     decideOncallHandoff: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, IDL.Variant({ accept: IDL.Null, cancel: IDL.Null, decline: IDL.Null })], [Result], []),
     decideOncallInterval: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat, IDL.Nat, IDL.Variant({ accept: IDL.Null, cancel: IDL.Null, decline: IDL.Null })], [Result], []),
+    deliverOpenMessagingNotice: IDL.Func([Notice__1], [Outcome], []),
     directory: IDL.Func([IDL.Text, IDL.Text], [IDL.Vec(IDL.Record({ department: IDL.Text, displayName: IDL.Text, email: IDL.Text }))], ["query"]),
     disableFormsSource: IDL.Func([IDL.Text, IDL.Nat], [IDL.Bool], []),
     discardOncallDraft: IDL.Func([IDL.Text, IDL.Nat, IDL.Nat], [Result], []),
@@ -279,6 +283,8 @@ export const idlFactory = ({ IDL }) => {
     oncallStatus: IDL.Func([IDL.Text, IDL.Nat], [IDL.Opt(IDL.Record({ config: IDL.Opt(Config__1), notices: IDL.Vec(Notice), page: IDL.Opt(Page) }))], ["query"]),
     oncallWorkspace: IDL.Func([IDL.Text, IDL.Nat], [IDL.Opt(Workspace)], ["query"]),
     openMessagingDeliveryReview: IDL.Func([IDL.Text], [IDL.Opt(Review)], ["query"]),
+    openMessagingNoticeReady: IDL.Func([], [Readiness], []),
+    openMessagingNoticeStatus: IDL.Func([IDL.Nat], [IDL.Opt(Outcome)], ["query"]),
     openMessagingStatus: IDL.Func([IDL.Text], [IDL.Opt(Status)], ["query"]),
     openOncallIncident: IDL.Func([IDL.Text, IDL.Text, Input__3], [Result], []),
     pauseOpenMessaging: IDL.Func([IDL.Text], [MessagingResult], []),

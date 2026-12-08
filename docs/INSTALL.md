@@ -263,6 +263,16 @@ identity. This release does not make company SSO tokens console credentials.
 
 The Owner who paired a screen can open Operations → Screens → Sharing details to include onboarding/offboarding counts, asset-sale stages and personal Workboard totals from one explicitly selected active Desk administrator. These choices are off on existing approvals until explicitly saved. Personal tasks require Workboard; no task text, names, buyers or amounts are shared. Saving preserves the screen key, source selection and expiry. Reload an existing TV once after this update to load the new renderer. Other owners can revoke the screen but cannot change whose personal totals it shares.
 
+## Open Messaging direct notifications
+
+With Hub 0.50.0 and Desk 0.42.1 or later, a Hub owner can enable private notifications for apps that use the Hub notification lane. An internal Assets sale, for example, sends the buyer the offer link. The buyer signs in to Assets with their usual account.
+
+1. Pair Desk with this Hub and configure its sponsored agent, Open Messaging backend and OpenTeam directory under **Desk → Settings → Open Messaging**. The directory field is labelled **OpenTeam backend for contractors**. Both employees and contractors use that directory for private delivery. See [Desk setup](../desk/INSTALL.md#open-messaging-support-channel).
+2. Open **Hub → Settings → Notifications → Open Messaging notifications**, select that Desk and save. Hub asks Desk to verify its agent and OpenTeam connection before enabling delivery. The choice takes effect for new notifications. People can turn Open Messaging DMs on or off in their Hub bell preferences independently of Slack.
+3. In **Latest notification deliveries**, check the Open Messaging column. **Sent** means Open Messaging accepted the DM. **Skipped** can indicate an opt-out, missing access or an ambiguous directory match. **Failed** indicates a rejected delivery or exhausted retries. **Unconfirmed** means the send outcome is uncertain. Check the original conversation before contacting the person again.
+
+The bot uses a private conversation with the verified recipient. Reading a DM and opening its link are separate actions. Each application still checks the signed-in person's access. Selecting **Off** stops new deliveries and cancels queued work. A delivery already handed to Desk can finish.
+
 ## CrowdStrike Falcon endpoint alerts (alpha)
 
 A Hub owner opens Settings → Notifications → CrowdStrike Falcon and selects the connected internal Desk. Choose the Falcon commercial cloud and enter the tenant CID without its checksum, OAuth client ID and secret from a dedicated Falcon Alerts Read/Write client. Secrets are stored in the Hub backend; controllers, backup operators and the selected Cloud Engine hosting trust boundary apply. Submit credentials only through your authenticated Hub. Disconnect clears the live credentials. Revoke the old client in Falcon when retiring it.

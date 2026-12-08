@@ -44,7 +44,7 @@ chosen operators, jurisdictions, controllers and external data flows.
 
 | Module | Role | Status |
 |---|---|---|
-| [Hub](docs/INSTALL.md) | Directory, passkey/SSO sign-in (several providers), groups, access policies, SCIM input from several sources, Okta pull, optional OpenTeam directory input, notifications; OIDC provider for external software | alpha |
+| [Hub](docs/INSTALL.md) | Directory, passkey/SSO sign-in (several providers), groups, access policies, SCIM input from several sources, Okta pull, optional OpenTeam directory input, [personal notifications in Open Messaging](docs/INSTALL.md#open-messaging-direct-notifications), Slack and the Hub bell; OIDC provider for external software | alpha |
 | [Doku](knowledge/README.md) | Reviewed documentation from confirmed internal Desk solutions or manual drafts, rich-text editor, immutable published history and version-scoped external links; one internal library | alpha |
 | [Desk](desk/README.md) | Internal and customer support, connected offboarding, project workflows, on-call schedules, incident response, service status and scoped HR/Finance reports | alpha |
 | [Assets](assets/README.md) | Device inventory, MDM/Apple imports, assignment history and hardware sales; employee offers and external magic-link dealrooms with invoices | alpha |

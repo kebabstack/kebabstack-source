@@ -1,5 +1,10 @@
 # Changelog — kebab-stack hub
 
+## [0.50.0] — 2026-12-08
+
+- Hub owners can route new personal Hub and app notifications through a registered Desk bot as Open Messaging direct messages. Each person can choose their Slack and Open Messaging preferences independently. The delivery log shows outcomes for both providers.
+- Keep the original recipient and app link for each notice, including internal asset offers and invoices. A populated upgrade starts with delivery off. Enabling delivery applies to newly created notices.
+
 ## [0.49.0] — 2026-12-02
 
 - Owners can enable OpenTeam sign-in alongside Okta. Employees and contractors can link an existing Hub person once using Internet Identity, an OpenTeam onboarding code and a fresh Okta sign-in or an owner-approved pairing. Subsequent sign-ins open their existing apps and tickets.

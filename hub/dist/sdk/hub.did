@@ -218,6 +218,11 @@ type ReportingGrant =
               person: text;
             };
  };
+type Receipt =
+ record {
+   detail: text;
+   status: text;
+ };
 type Progress =
  record {
    bindings: vec text;
@@ -368,6 +373,11 @@ type Notification =
    slack: text;
    title: text;
    url: text;
+ };
+type NoticeChoice =
+ record {
+   id: nat;
+   name: text;
  };
 type Manifest =
  record {
@@ -1033,6 +1043,17 @@ service : {
   getJournal: () -> (vec JournalEntry) query;
   getJwk: (id: nat) -> (text) query;
   getLive: (id: nat) -> (text) query;
+  getOpenMessagingDeliveryConfig: () ->
+   (record {
+      choices: vec NoticeChoice;
+      connectorId: opt nat;
+      failed: nat;
+      queued: nat;
+      revision: nat;
+      sent: nat;
+      skipped: nat;
+      unconfirmed: nat;
+    }) query;
   getSettings: () -> (record {autoSyncSecs: nat;}) query;
   getSetup: () ->
    (record {
@@ -1158,6 +1179,7 @@ service : {
             detail: text;
             ok: bool;
           });
+  hub_openMessagingDelivery: (key: text) -> (opt text) query;
   /// CONTRACT: a registered connector fetches its ASSIGNED Slack credentials
   /// (token + signing secret) — tools stop owning Slack config; rotation
   /// happens here once and propagates on the tools' next pull.
@@ -1320,7 +1342,20 @@ service : {
           email: text;
           "principal": text;
         }) query;
-  listRecentNotifications: () -> (vec Notification) query;
+  listRecentNotifications: () ->
+   (vec
+     record {
+       at: int;
+       email: text;
+       fromApp: text;
+       id: nat;
+       kind: text;
+       openMessaging: opt Receipt;
+       read: bool;
+       slack: text;
+       title: text;
+       url: text;
+     }) query;
   listReviewItems: (reviewId: nat) -> (vec ReviewItem) query;
   listReviews: () ->
    (vec
@@ -1418,6 +1453,7 @@ service : {
       total: nat;
       unread: nat;
     }) query;
+  myOpenMessagingPref: (token: text) -> (opt bool) query;
   /// What the signed-in person has to decide: undecided entries of open reviews where they are the reviewer.
   myReviewItems: (sessionToken: text) ->
    (vec record {
@@ -1477,6 +1513,8 @@ service : {
                           detail: text;
                           ok: bool;
                         });
+  openMessagingNotificationDelivery: (token: text, id: nat) ->
+   (opt text) query;
   openTeamAuthConfig: () -> (AuthConfig) query;
   openTeamAuthLinks: () ->
    (vec record {
@@ -1829,6 +1867,7 @@ service : {
   setLocalUserActive: (email: text, active: bool) -> (bool);
   setLunchCanister: (id: text) -> (bool);
   setMyAvatar: (sessionToken: text, img: blob) -> (bool);
+  setMyOpenMessagingPref: (token: text, enabled: bool) -> (bool);
   setNotifSlackPref: (sessionToken: text, slackDm: bool) -> (bool);
   /// Owners: custom domains. Changing the issuer invalidates every client's configuration — the UI says so.
   setOidcOrigins: (issuer: text, frontend: text) ->
@@ -1836,6 +1875,11 @@ service : {
       detail: text;
       ok: bool;
     });
+  setOpenMessagingDeliveryConfig: (connectorId: opt nat, expectedRevision:
+   nat) -> (record {
+              detail: text;
+              ok: bool;
+            });
   setOpenTeamAuthConfig: (provider: opt principal, enabled: bool,
    expectedRevision: nat) -> (AuthResult);
   setOpenTeamScope: (id: nat, expected: OpenTeamConfig, next:

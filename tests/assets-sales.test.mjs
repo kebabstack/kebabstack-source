@@ -4,7 +4,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PocketIcServer} from '@dfinity/pic';
-import {setup} from './helpers/workboard.mjs';
+import {identity, setup} from './helpers/workboard.mjs';
+import {Principal} from '@icp-sdk/core/principal';
+import {installMessagingFixture} from './fixtures/open-messaging/provider.mjs';
+import {idl} from './helpers/oncall.mjs';
+import {candidateBackend} from './packaged-wasm.mjs';
 // Assets answers {ok:Bool; detail; …} records (not #ok variants): keep the whole record.
 const unwrap=r=>{assert.ok(r.ok,JSON.stringify(r,(_,v)=>typeof v==='bigint'?String(v):v));return r;};
 
@@ -17,6 +21,151 @@ const address={street:'Seestrasse',houseNo:'7b',postalCode:'8802',town:'Kilchber
 const colleague=(x,n)=>({pid:x.ids[n],name:'',email:n+'@workboard.test',street:'',houseNo:'',postalCode:'',town:'',country:'CH'});
 let seq=200;
 async function device(x){const a=await x.apps.assets.app.createAsset(x.assetToken,{tag:'HW-'+(++seq),serial:'SERIAL-'+seq,vendor:'Example',model:'Laptop '+seq,kind:'laptop',note:'PRIVATE NOTE'});assert.ok(a.ok,a.detail);return a.id;}
+
+test('a new Assets offer reaches only its buyer in a native private DM, and Finance and Hub notices use the same relay', async () => {
+  const testUpgrade = process.env.KEBAB_NOTICE_UPGRADE === '1';
+  const x = await setup(server.getUrl(), testUpgrade);
+  try {
+    const {pic} = x;
+    const {app: assets, conn: assetsConnector, canisterId: assetsId} = x.apps.assets;
+    const {conn: deskConnector, canisterId: deskId} = x.apps.desk;
+    let {hub} = x;
+    let desk = x.apps.desk.app;
+    const {actor: chat, canisterId: providerId} = await installMessagingFixture(pic);
+    const team = await installMessagingFixture(pic);
+    const directory = ['employee', 'alpha', 'beta'].map(name => ({
+      memberId: 'M-' + name, kind: [name === 'beta' ? 'contractor' : 'employee'], active: [true], erased: [false],
+    }));
+    await chat.allowDesk(deskId);
+    await team.actor.allowDesk(deskId);
+    await team.actor.seedDirectory('A-bot', directory, true);
+    for (const person of directory) {
+      const name = person.memberId.slice(2);
+      const email = name + '@workboard.test';
+      await team.actor.seedDirectoryEmail(person.memberId, email);
+      await chat.seedPerson({memberId: person.memberId, name, email, active: true}, name === 'beta');
+    }
+    const type = (await desk.catalog(x.tokens.owner)).find(t => t.enabled && t.visibility === 'all');
+    assert.ok(type, 'fixture has an enabled company request type');
+    unwrap(await desk.configureOpenMessaging(x.tokens.owner, providerId, 'CH-17', type.id));
+    unwrap(await desk.setOpenMessagingDirectory(x.tokens.owner, [team.canisterId]));
+
+    const offer = async name => {
+      const sale = unwrap(await assets.createSale(x.assetToken, await device(x), colleague(x, name), 48000n, 'STAFF PRICE COMMENT'));
+      unwrap(await assets.offerSale(x.assetToken, sale.id));
+      const [view] = await assets.getSale(x.assetToken, sale.id);
+      return {id: sale.id, link: 'https://assets.workboard.test/#/offers/' + sale.id, key: 'offer-' + sale.id + '-' + view.sale.waiverVersion};
+    };
+    const bell = async (name, kind, url) => {
+      hub.setPrincipal(identity[name]);
+      return (await hub.myNotifications('', 100n)).items.find(n => n.kind === kind && (!url || n.url === url));
+    };
+    const progress = async (check, label) => {
+      for (let i = 0; i < 20; i++) {
+        const result = await check();
+        if (result) return result;
+        await pic.advanceTime(6100);
+        await pic.tick(25);
+      }
+      assert.fail(label);
+    };
+    const posts = async text => (await chat.transcript()).filter(m => m.text.includes(text));
+    const delivered = async (name, kind, url) => {
+      const n = await progress(() => bell(name, kind, url), 'Missing Hub notification for ' + kind);
+      await progress(async () => (await hub.openMessagingNotificationDelivery('', n.id))[0] === 'sent', 'Missing native delivery receipt for ' + kind);
+      const matches = await posts(url || n.title);
+      assert.equal(matches.length, 1, 'one native post for ' + kind);
+      assert.equal(matches[0].channelId, 'DM-M-' + name);
+      assert.equal(matches[0].replyTo, '');
+      assert.equal(matches[0].author, 'A-bot');
+      assert.ok(matches[0].text.includes(n.title), 'the notification title is present');
+      return n;
+    };
+
+    const beforeEnable = await offer('employee');
+    assert.ok(await bell('employee', 'assets.offer', beforeEnable.link), 'before setup an offer already reaches the bell');
+    if (testUpgrade) {
+      const ticket = await desk.getTicket(x.tokens.owner, x.ticketId);
+      assert.equal(ticket.length, 1, 'the baseline contains the support ticket');
+      assert.ok(x.lunch.length > 0, 'the baseline Lunch connector can read its directory');
+      for (const [name, instance] of [['hub', x.h], ['desk', x.apps.desk]]) {
+        await pic.upgradeCanister({
+          canisterId: instance.canisterId, sender: identity.controller, wasm: candidateBackend(name),
+          upgradeModeOptions: {skip_pre_upgrade: [], wasm_memory_persistence: [{keep: null}]},
+        });
+      }
+      hub = x.hub = pic.createActor(await idl('hub/backend/dist/backend.did'), x.h.canisterId);
+      desk = x.apps.desk.app = pic.createActor(await idl('desk/backend/dist/backend.did'), deskId);
+      await x.refresh();
+      hub.setPrincipal(identity.lunch);
+      assert.deepEqual(await hub.team_members(), x.lunch, 'Lunch keeps its scoped roster through the Hub and Desk upgrade');
+      assert.deepEqual(await desk.getTicket(x.tokens.owner, x.ticketId), ticket, 'the original ticket and access survive');
+      assert.ok(await bell('employee', 'assets.offer', beforeEnable.link));
+    }
+    hub.setPrincipal(identity.owner);
+    const original = await hub.getOpenMessagingDeliveryConfig();
+    assert.ok(original.choices.some(c => c.id === deskConnector.id));
+    assert.equal((await hub.setOpenMessagingDeliveryConfig([assetsConnector.id], original.revision)).ok, false);
+    unwrap(await hub.setOpenMessagingDeliveryConfig([deskConnector.id], original.revision));
+    const fresh = await offer('employee');
+    const n = await delivered('employee', 'assets.offer', fresh.link);
+    assert.equal(n.slack, 'off', 'native delivery works with Slack switched off');
+    const [dm] = await posts(fresh.link);
+    assert.doesNotMatch(dm.text, /STAFF PRICE COMMENT|PRIVATE NOTE|SERIAL-|48000|@workboard\.test/);
+    assert.equal((await posts(beforeEnable.link)).length, 0, 'enablement never replays preexisting offers');
+    unwrap(await assets.offerSale(x.assetToken, fresh.id));
+    hub.setPrincipal(identity.beta);
+    assert.deepEqual(await hub.openMessagingNotificationDelivery('', n.id), [], 'another employee cannot inspect this receipt');
+    hub.setPrincipal(assetsId);
+    assert.deepEqual(await hub.hub_openMessagingDelivery(fresh.key), ['sent']);
+    hub.setPrincipal(deskId);
+    assert.deepEqual(await hub.hub_openMessagingDelivery(fresh.key), [], 'receipts are scoped to the originating connector');
+
+    const employee = await x.login('assets', 'employee');
+    const [buyerView] = await assets.getSale(employee, fresh.id);
+    unwrap(await assets.acceptOffer(employee, fresh.id, buyerView.sale.waiverVersion, [address]));
+    const financeLink = 'https://assets.workboard.test/#/sale/' + fresh.id;
+    await delivered('alpha', 'assets.finance', financeLink);
+    assert.equal((await posts(fresh.link)).length, 1, 'retrying the offer does not send it twice');
+
+    hub.setPrincipal(identity.beta);
+    assert.deepEqual(await hub.myOpenMessagingPref(''), [true]);
+    assert.equal(await hub.setMyOpenMessagingPref('', false), true);
+    const muted = await offer('beta');
+    const mutedBell = await bell('beta', 'assets.offer', muted.link);
+    assert.ok(mutedBell);
+    assert.equal((await hub.openMessagingNotificationDelivery('', mutedBell.id))[0], 'skipped');
+    assert.equal(await hub.setMyOpenMessagingPref('', true), true);
+    await chat.loseNextPostResponse('after');
+    const contractor = await offer('beta');
+    await delivered('beta', 'assets.offer', contractor.link);
+    assert.equal((await posts(muted.link)).length, 0, 'opting back in never sends the muted offer');
+
+    // An owner action generated by Hub itself also goes through Desk.
+    hub.setPrincipal(identity.owner);
+    const g = await hub.addGroup('Office print access', '');
+    unwrap(g);
+    unwrap(await hub.grantAccess({email: 'employee@workboard.test', target: 'group:' + g.id, hours: 1n, reason: 'Synthetic assignment'}));
+    await delivered('employee', 'access.granted', '');
+
+    const sample = {id: 90999n, email: 'employee@workboard.test', title: 'Synthetic injection check', fromApp: 'Assets', url: fresh.link};
+    desk.setPrincipal(Principal.anonymous());
+    assert.notEqual((await desk.deliverOpenMessagingNotice(sample)).status, 'sent');
+    desk.setPrincipal(assetsId);
+    assert.notEqual((await desk.deliverOpenMessagingNotice(sample)).status, 'sent');
+    // An authenticated provider returning the help-it channel for an openDm
+    // request must be refused before the private sale text is posted there.
+    await chat.spoofDmWithSupportChannel(true);
+    const misdirected = await offer('employee');
+    const rejected = await bell('employee', 'assets.offer', misdirected.link);
+    await progress(async () => ['failed','skipped'].includes((await hub.openMessagingNotificationDelivery('', rejected.id))[0]), 'misdirected delivery refused');
+    assert.equal((await posts(misdirected.link)).length, 0);
+    assert.equal((await posts('Synthetic injection check')).length, 0);
+    assert.equal((await chat.transcript()).filter(m => m.channelId === 'CH-17').length, 0, 'no notice was posted to the support channel');
+  } finally {
+    await x.pic.tearDown();
+  }
+});
 
 test('colleague sale: the buyer never sees the pricing rule, IT is told on accept/decline, and a terms change can be re-offered',async()=>{
  const x=await setup(server.getUrl());
