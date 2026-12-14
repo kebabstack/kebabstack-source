@@ -1,5 +1,22 @@
 # Product website changes
 
+## [0.7.1] — 2026-12-14
+
+- Try the sample Hub locally from the German and English homepages. The pilot checklists now start with the local preview and link to the coding agent guide.
+- Update the reviewed source reference to include the first-run commands. Keep site settings specific to Kebabstack.
+
+## [0.7.0] — 2026-12-14
+
+- Relaunched the German and English site with an original Blender illustration, app tabs and a Hub Operations example with sample data.
+- Explained how a Cloud Engine on Open Cloud runs Kebabstack, how Hub assigns roles and which costs remain for operators.
+- Updated the examples for Hub 0.50.0 and Desk 0.42.1, including optional OpenTeam sign-in, Open Messaging support threads and personal notifications.
+- Linked the public source and SDK, added checkable pilot steps with a download and refreshed the FAQ and all six guides.
+- Kept the existing guide URLs, language links and policy of no direct contact options.
+
+## [0.6.1] — 2026-12-14
+
+- Removed the email links from desktop and mobile navigation and the footer on both homepages and all six guides. The public release notes also omit the address.
+
 ## [0.6.0] — 2026-11-18
 
 - The German and English homepages now lead with support, inventory and contracts. A compact application directory links each product to its illustrated workflow. Dashboard and SDK links remain in the directory.
@@ -24,7 +41,7 @@
 ## [0.5.11] — 2026-10-28
 
 - Remove the Crumbs collection loader, deployment configuration and event hooks. Product analytics examples remain synthetic.
-- Prepare static hosting on Hetzner with separate GoDaddy DNS; preserve mail records during migration.
+- Prepare static hosting with separate DNS management.
 
 ## [0.5.10] — 2026-10-23
 
@@ -63,7 +80,7 @@
 
 ## [0.5.4] — 2026-09-29
 
-- Add a direct email contact in desktop/mobile navigation and show the public hello@kebabstack.dev address in the footer, in both languages.
+- Add a direct email contact in desktop/mobile navigation and show the public address in the footer, in both languages.
 - Use ordinary mail links; no contact form, new tracking or application backend. The forwarding destination remains private infrastructure configuration.
 
 ## [0.5.3] — 2026-09-29

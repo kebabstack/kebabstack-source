@@ -3,7 +3,7 @@
 Requires the integrated Kebabstack foundation and Hub 0.44.0. Desk-based
 proposals additionally require Desk 0.37.0; manual creation and external reading
 do not require Desk access.
-Use pinned moc 1.12.0, core 2.6.1 and repository Mops 3.2.0. New app state uses
+Use pinned moc 1.12.0, core 2.6.1 and repository Mops 3.8.2. New app state uses
 ordinary persistent initializers; existing modules retain their committed state
 contract. This release does not migrate the compiler or existing application data.
 

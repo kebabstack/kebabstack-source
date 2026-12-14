@@ -1,5 +1,11 @@
 # Monorepo changes
 
+## [0.5.1] — 2026-12-14
+
+- Publish the bilingual website source at 0.7.1, including the local Hub walkthrough, coding agent guide and pilot checklists. The public build omits hosting-specific analytics.
+- Update development dependencies and the pinned Mops CLI to 3.8.2. Keep the Motoko compiler and module locks unchanged. Support the native PocketIC test runtime on Apple Silicon.
+- Update the optional MCP server to 0.4.2 and refresh its runtime dependencies. Remove unused mail relay dependencies from the PDF build helper.
+
 ## [0.5.0] — 2026-12-14
 
 - Open the sample Hub with `npm start` and follow its guided tour of Operations and Permissions. Example app links explain the scope of the preview.

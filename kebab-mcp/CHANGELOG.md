@@ -1,5 +1,10 @@
 # Changelog — kebab-mcp
 
+## [0.4.2] — 2026-12-14
+
+- Update connector dependencies and use Zod 4 for tool input validation. Desk request fields still accept text keys and text values.
+- Run `npm ci` in the connector folder and restart the client after pulling this update. Existing credentials and app permissions are unchanged.
+
 ## [0.4.1] — 2026-10-28
 
 - Retry Crumbs report query capacity/instruction failures through the read-only `reportFull` update endpoint after verifying Crumbs 0.12+. Preserve exact aggregates and generic query-only enforcement; do not replay failed updates.

@@ -125,7 +125,7 @@ export function registerTools(server, rt) {
   server.registerTool("kebab_new_request", {
     title: "File a service-desk request",
     description: "File a request for the connected person. requestType = the exact name or ID of a catalog entry (call kebab_catalog to see them and their fields); fields = key/value pairs the type asks for (dates yyyy-mm-dd, person fields as addresses). Confirm subject and details with the person before calling.",
-    inputSchema: { requestType: z.string().trim().min(1).max(160), subject: z.string().trim().min(1).max(300), body: z.string().max(20000).default(""), fields: z.record(z.string()).default({}) },
+    inputSchema: { requestType: z.string().trim().min(1).max(160), subject: z.string().trim().min(1).max(300), body: z.string().max(20000).default(""), fields: z.record(z.string(), z.string()).default({}) },
     annotations: RW,
   }, wrap(async ({ requestType, subject, body, fields }) => {
     const cat = await rt.query("desk", "catalog", []);

@@ -25,7 +25,7 @@ class PilotPreflight(unittest.TestCase):
         shutil.copyfile(ROOT / "kitchen/tools/preflight.sh", self.script)
         self.mops = self.root / "node_modules/.bin/mops"
         self.mops.parent.mkdir(parents=True)
-        self.stub(self.mops, 'echo "CLI 3.2.0"')
+        self.stub(self.mops, 'echo "CLI 3.8.2"')
         self.stub(self.tools / "git", 'echo "git version 2"')
         self.stub(self.tools / "ic-wasm", "exit 0")
         self.stub(self.tools / "icp", """

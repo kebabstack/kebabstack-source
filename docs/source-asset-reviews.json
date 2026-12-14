@@ -710,5 +710,21 @@
       "binary-review"
     ],
     "reason": "Original generated orbital illustration for the flight manual. Visual and metadata review found only fictional scenery and image properties."
+  },
+  {
+    "path": "website/public/stack.webp",
+    "sha256": "fc26ef74e39b2e4b0cbfa11b063757831521ae58eb138e23d7143cafcf6e517d",
+    "rules": [
+      "binary-review"
+    ],
+    "reason": "Original Kebabstack illustration rendered by website/art/stack.py from the suite brand geometry. Reviewed the image and container metadata. It contains a colour profile and pixels with no personal or deployment data."
+  },
+  {
+    "path": "website/src/stack-social.png",
+    "sha256": "b49ad11caefdca4f660e82db397e621c8f0534e4fb8761622b120efdadc48e7d",
+    "rules": [
+      "binary-review"
+    ],
+    "reason": "Reviewed social preview source derived from the original Kebabstack stack illustration. The image matches the public render, and metadata contains only a colour profile and pixel dimensions."
   }
 ]

@@ -1,789 +1,489 @@
-export const content = {
-  de: {
-    title: "Kebabstack | IT-Suite für KMU und Startups auf OpenCloud",
-    description:
-      "Die offene IT-Suite für Startups und KMU. Menschen, Geräte, Support und Verträge verbinden — auf deiner Cloud Engine, mit Code zum Weiterentwickeln.",
-    nav: ["Der Stack", "Die Technologie", "Selbst weiterbauen", "Pilot planen"],
-    skip: "Zum Inhalt",
-    menu: "Menü",
-    eyebrow: "Die offene IT-Suite für Startups und KMU",
-    hero: ["Ein Arbeitsplatz", "für deine IT."],
-    intro:
-      "Bearbeite Supportfälle, verwalte Geräte und prüfe Verträge. Die Anwendungen teilen sich ein Personenverzeichnis und laufen auf deiner Cloud Engine.",
-    heroPrimary: "Stack entdecken",
-    heroSecondary: "Technologie ansehen",
-    heroNotes: [
-      "MIT-lizenziert",
-      "Aktuell in Alpha",
-    ],
-    illustration: "Produktillustration · Beispieldaten",
-    suiteKicker: "Produktbeispiele",
-    suiteTitle: "So arbeitet der Stack.",
-    suiteIntro:
-      "Entdecke konkrete Abläufe aus der implementierten Alpha. Die Beispiele sind nachgestellt: Namen, Geräte und Zahlen sind Beispieldaten, keine Kundenergebnisse.",
-    alpha: "IMPLEMENTIERT · ALPHA",
-    explorerLabel: "Anwendungen entdecken",
-    modules: [
-      {
-        id: "hub",
-        name: "Hub",
-        category: "Menschen & Rechte",
-        icon: "people",
-        title: "Ein Einstieg für dein Team.",
-        text: "Personen, Gruppen und App-Rechte zentral verwalten. Gemeinsam anmelden, zwischen Apps wechseln und in Operations sehen, wo Arbeit ansteht.",
-        features: [
-          "Passkeys & SSO; Verzeichnis aus Okta, SCIM oder OpenTeam",
-          "Zentrale Rollen und App-Berechtigungen",
-          "Operations-Übersicht und gekoppelte Team-Displays",
-        ],
-        note: "Personen und Rechte bilden die gemeinsame Grundlage.",
-      },
-      {
-        id: "desk",
-        name: "Desk",
-        category: "Support & Rufbereitschaft",
-        icon: "ticket",
-        title: "Ein Austritt beginnt nicht immer mit einem Ticket.",
-        text: "Wird eine bekannte Person in Okta, OpenTeam, per SCIM oder direkt im Hub deaktiviert, fängt Desk die Folgearbeit auf. IT prüft den Anlass und hat den erlaubten Kontext aus den verbundenen Apps direkt im Fall.",
-        features: [
-          "CrowdStrike Falcon (Alpha): Endpoint-Alarme im Helpdesk bearbeiten und klassifiziert schließen. Offene Alarme auf Wunsch am Trust-Bildschirm anzeigen",
-          "Automatischer Prüffall statt vergessener Nacharbeit",
-          "Hardware-Fortschritt aus Assets statt doppelter Checklisten",
-          "Optional: KI prüft offene interne Tickets regelmäßig auf eindeutige Lösungskommentare",
-          "Auch Kundenprojekte, Rufbereitschaft und HR/Finance-Berichte",
-        ],
-        note: "KI benötigt einen verbundenen Anbieter und aktivierte Assistenz. Alle 15 Minuten werden kleine Pakete geprüft; größere Warteschlangen dauern länger. Ab Desk 0.40 zählt der öffentliche Verlauf einschließlich der Bestätigung des Melders nach einer Teamantwort. Offene Fälle können nach sechs Stunden erneut geprüft werden. Nach einem Tag ohne Aktivität kann Desk im Slack-Thread nachfragen. Checklisten und Freigaben bleiben verbindlich; Entscheidungen sind protokolliert und Tickets wieder öffnbar. Interne Notizen und Kundenprojekte sind ausgenommen. KI kann sich irren. Bestätigte mobile Alarmierung bleibt geplant.",
-      },
-      {
-        id: "knowledge",
-        name: "Doku",
-        category: "Wissen & Dokumentation",
-        icon: "open-book",
-        title: "Die Lösung behalten. Nicht jedes Mal neu suchen.",
-        text: "Eine bestätigte Lösung aus einem internen Desk-Ticket als Artikel aufbereiten oder direkt in Doku schreiben. Entwürfe werden ausdrücklich geprüft und als nachvollziehbare Version veröffentlicht.",
-        features: [
-          "Texteditor, Suche und veröffentlichte Versionsgeschichte",
-          "Reader, Author, Reviewer und Admin über Hub-Berechtigungen",
-          "Eine veröffentlichte Version per widerrufbarem Link teilen; Passwort und Ablauf optional",
-        ],
-        note: "Alpha: eine interne Bibliothek für alle berechtigten Leser, keine getrennten Wissensbereiche. Externe Links teilen genau eine Version; bereits gelesene Kopien lassen sich nicht zurückholen. KI-Vorschläge, Bilder und Slack-Erinnerungen sind geplant. Desk-Entwürfe benötigen weiterhin Zugriff auf die Quelle.",
-      },
-      {
-        id: "assets",
-        name: "Assets",
-        category: "Geräte & Inventar",
-        icon: "laptop",
-        title: "Wissen, was da ist. Und bei wem.",
-        text: "Hardware erfassen, Menschen zuordnen und Übergaben nachvollziehen. Vorhandene MDM- und Apple-Daten importieren und Rückgaben oder Verkäufe begleiten.",
-        features: [
-          "Inventar und Zuordnungshistorie",
-          "Ausgabe, Rückgabe und Wiederverwendung",
-          "Hardware-Verkäufe mit eigenem Dealroom",
-        ],
-        note: "Inventarisierung ergänzt deine Geräteverwaltung.",
-      },
-      {
-        id: "trust",
-        name: "Trust",
-        category: "Gerätezustand",
-        icon: "shield",
-        title: "Gerätezustand mit Belegen.",
-        text: "Ein lesender osquery-Agent liefert Systeminformationen. Trust zeigt aktuelle Prüfungen, fehlende Nachweise und Geräte, um die sich die IT kümmern sollte.",
-        features: [
-          "Prüfungen und nachvollziehbare Ergebnisse",
-          "Ansicht der eigenen Geräte für Mitarbeitende",
-          "Behebung über eure bestehenden Management-Werkzeuge",
-        ],
-        note: "Transparente Zustandsprüfung. Kein Ersatz für MDM.",
-      },
-      {
-        id: "contracts",
-        name: "Contracts",
-        category: "Software & Verträge",
-        icon: "document",
-        title: "Die nächste Verlängerung im Blick.",
-        text: "Verträge und tatsächliche Softwarezahlungen zusammen prüfen: Brex-Karten pro Space auswählen, täglich importieren und einzelne Abbuchungen passenden Verträgen zuordnen. Ein geführter Dialog hilft, fehlende Vertragsdaten zu ergänzen.",
-        features: [
-          "SaaS-Übersicht und Lizenzzuordnungen",
-          "Verlängerungen und Kündigungsfristen",
-          "Brex-Prüfliste mit Einzelzuordnung und optionaler KI",
-        ],
-        note: "Brex nur mit Leserechten. KI-Vorschläge und geänderte Vertragswerte benötigen Bestätigung; keine Zahlungen oder Anbieterbuchungen.",
-      },
-      {
-        id: "forms",
-        name: "Forms",
-        category: "Formulare & Review",
-        icon: "form",
-        title: "Vom Formular zur Entscheidung.",
-        text: "Formulare erstellen, Antworten über öffentliche Links sammeln und gemeinsam prüfen. Mit Zuständigkeiten, Bewertungen und einer klaren Entscheidung am Ende.",
-        features: [
-          "Formular-Builder und öffentliche Links",
-          "Review-Pipeline mit Notizen und Bewertungen",
-          "Freigaben, Auswertungen und CSV-Export",
-        ],
-        note: "Öffentliche Teilnahme; interne Prüfung mit Zugriffsrechten.",
-      },
-      {
-        id: "watch",
-        name: "Watch",
-        category: "Domains & DNS",
-        icon: "globe",
-        title: "Domains brauchen Aufmerksamkeit.",
-        text: "DNS-Konfiguration, Domain-Befunde und bekannte Ablaufdaten überwachen. Ergebnisse mit Belegen prüfen und bei Bedarf Benachrichtigungen einschalten.",
-        features: [
-          "Domain- und DNS-Monitoring",
-          "Befunde mit Zeitstempel und Nachweis",
-          "Bekannte Ablaufdaten im Blick",
-        ],
-        note: "DNS- und Domain-Nachweise, kein HTTP-Uptime-Monitor.",
-      },
-      {
-        id: "crumbs",
-        name: "Crumbs",
-        category: "Website-Analytics",
-        icon: "chart",
-        title: "Traffic sehen. Den nächsten Schritt verstehen.",
-        text: "Welche Quellen bringen Interesse – und welche führen zur Anfrage? Crumbs verbindet Traffic, AI-Empfehlungen, Ziele und Umsatz. Gespeicherte Filter und Funnels machen wiederkehrende Auswertungen einfach; mehrere Websites bleiben gemeinsam im Blick.",
-        features: [
-          "AI-Quellen, Kampagnenkanäle und Scroll-Ziele",
-          "Funnels und Umsatz nach Quelle, getrennt je Währung",
-          "Website-Übersicht, Hub-Rechte und Datenexport",
-          "Google Search Console und Data Studio mit Einrichtungsanleitung",
-        ],
-        note: "Nativer Collector, standardmäßig ohne Cookies oder Browser-Speicher. Optional erkennt Crumbs Browser nach Einwilligung wieder; Installationshilfe und widerrufbare Auswahl sind enthalten. Google-Anbindungen brauchen eigene Konfiguration. Datenschutz und Kapazität müssen je Website geprüft werden.",
-      },
-      {
-        id: "phone",
-        name: "Phone",
-        category: "iOS & Android",
-        icon: "phone",
-        planned: true,
-        tabStatus: "Geplant",
-        status: "GEPLANT · NOCH NICHT VERFÜGBAR",
-        illustration: "Konzeptillustration · geplant",
-        title: "Dein Stack. Auch unterwegs.",
-        text: "Geplant ist eine Begleit-App für iOS und Android: den eigenen Stack verbinden, bestehende Web-Apps öffnen und Incidents direkt auf dem Telefon empfangen und übernehmen.",
-        features: [
-          "Widerrufbare Gerätefreigabe für bequeme Anmeldung",
-          "Native Incident-Alarme mit direkter Übernahme",
-          "Alarmbereitschafts-Check nach Anmeldung und Rückkehr, mit Testalarm",
-        ],
-        note: "Noch nicht verfügbar. Push benötigt zusätzliche Infrastruktur und Plattformfreigaben. Einstellungsänderungen sind nicht jederzeit sofort erkennbar; keine Zustellgarantie.",
-      },
-    ],
-    moreTitle: "Und die Basis für den Betrieb.",
-    supporting: [
-      [
-        "Kitchen",
-        "Installation & Updates",
-        "Installiert Module und spielt geprüfte Releases ein. Nach der Einrichtung bedienst du die Apps-Verwaltung im Hub.",
-        "layers",
-      ],
-      [
-        "Vault",
-        "Snapshots & Wiederherstellung",
-        "Sicherungspunkte erstellen, planen und wiederherstellen. Je Canister — kein atomarer Backup-Stand der ganzen Suite.",
-        "archive",
-      ],
-      [
-        "kebab-mcp",
-        "Dein KI-Assistent",
-        "Verbindet deinen Assistenten mit den Apps. Er handelt mit deinen bestehenden Rechten; Integrationen und Datenflüsse konfigurierst du.",
-        "spark",
-      ],
-      [
-        "Ship the Bug",
-        "Eine kleine Pause",
-        "Ein Spiel in 2D und 3D. Öffentlich spielbar, mit optionalem Spielernamen oder Internet Identity und freiwilligen Bestenlisten.",
-        "bug",
-      ],
-    ],
-    engineKicker: "Hosting und Daten",
-    engineTitle: "Weniger Infrastruktur.\nMehr Zeit für deine IT.",
-    engineIntro:
-      "Kebabstacks Kernanwendungen speichern ihre Daten direkt mit der Anwendung. Du betreibst dafür keine separate Datenbank. Bei kompatiblen Updates bleiben Tickets, Gerätezuordnungen und Verträge erhalten.",
-    persistence: {
-      label: "DAS PRINZIP BEIM UPDATE",
-      before: "Bisheriger App-Code",
-      update: "Kompatibles Update",
-      after: "Neuer App-Code",
-      dataTitle: "Die gespeicherten Daten bleiben.",
-      data: ["Tickets", "Gerätezuordnungen", "Verträge"],
-      caption: "Vereinfachtes Prinzip · jeder App-Canister hält seinen eigenen Zustand.",
-      details: "Was bedeutet orthogonale Persistenz?",
-      explanation: "Motoko bewahrt den dauerhaft gespeicherten Anwendungszustand über Aufrufe und kompatible Code-Updates hinweg. Ein Canister verbindet dafür Programm und Daten. Kebabstack nutzt diese Fähigkeit von Motoko auf ICP für seine Kernanwendungen.",
-      platform: "Eine Cloud Engine führt Canister auf ausgewählten Rechnern aus. ICP koordiniert Ausführung und Replikation; OpenCloud bietet die Bereitstellung und Verwaltung. Dein Team arbeitet mit normalen Web-Oberflächen.",
-      sources: "Technik und Umsetzung nachlesen",
-      links: [
-        ["Motoko: dauerhafter Zustand", "https://docs.internetcomputer.org/languages/motoko/fundamentals/actors/data-persistence/"],
-        ["Kebabstack: Updates & Wiederherstellung", "https://github.com/kebabstack/kebabstack-source/blob/main/kitchen/INSTALL.md"],
-      ],
-    },
-    enginePoints: [
-      [
-        "WENIGER BETRIEB",
-        "Keine separate App-Datenbank.",
-        "Für die Kernanwendungen entfällt ein eigener SQL-Dienst samt Einrichtung, Wartung und Datenbank-Zugangsdaten. Code und gespeicherter Zustand gehören zum Canister.",
-      ],
-      [
-        "KONTROLLIERT AKTUALISIEREN",
-        "Neue Version. Vorhandene Daten.",
-        "Bei kompatiblen Updates bleibt der gespeicherte Zustand erhalten. Kebabstacks Update-Dienst sichert Backend und Oberfläche vorher und prüft anschließend das installierte Release.",
-      ],
-      [
-        "EINFACHER WEITERBAUEN",
-        "Mehr Raum für eure Abläufe.",
-        "Eigene Motoko-Erweiterungen können auf dauerhaftem Zustand aufbauen, ohne erst eine separate Datenbank anzubinden. Neue Datenmodelle und Geschäftslogik brauchen weiterhin Prüfung und Tests.",
-      ],
-    ],
-    opencloudText:
-      "OpenCloud ist ein Zugang zur Bereitstellung und Verwaltung von Cloud Engines. kebabstack ist die IT-Suite, die darauf läuft.",
-    opencloudLink: "OpenCloud kennenlernen",
-    engineNote:
-      "Persistenz ersetzt kein Backup und macht Fehler nicht ungeschehen. Snapshots gelten je Canister; Wiederherstellung und Datenmigrationen bleiben zu planen. Externe Integrationen können eigene Dienste benötigen. Betreiber, Datenstandort und ICP-Abhängigkeit gehören weiterhin zur Entscheidung.",
-    buildKicker: "Quellcode und SDK",
-    buildTitle: "Eure Abläufe sind eigen.\nEure Software darf es auch sein.",
-    buildIntro:
-      "Ein zusätzliches Feld. Ein anderer Freigabeprozess. Eine ganz neue App. Mit offenem Quellcode und einem gemeinsamen SDK baut ihr auf dem auf, was schon da ist.",
-    buildSteps: [
-      [
-        "01",
-        "Anpassen",
-        "Bestehende Apps forken und Oberflächen oder Geschäftslogik an eure Arbeitsweise anpassen.",
-      ],
-      [
-        "02",
-        "Erweitern",
-        "Eine eigene App mit dem SDK anbinden: Anmeldung, Personenverzeichnis und gemeinsame Navigation wiederverwenden.",
-      ],
-      [
-        "03",
-        "Weiterentwickeln",
-        "Selbst programmieren oder mit einem Coding-Agent arbeiten. Änderungen prüfen, mit Daten testen und kontrolliert ausrollen.",
-      ],
-    ],
-    codeLabel: "DEIN AUSGANGSPUNKT",
-    codeComment: "Deine Idee wird Teil des Stacks.",
-    tree: [
-      "Gemeinsame Anmeldung & Rechte",
-      "Deine Service-Prozesse",
-      "Deine Geräte & Zuordnungen",
-      "Startpunkt für eine eigene App",
-      "Anleitung für Team & Coding-Agent",
-    ],
-    licenseTitle: "MIT. Auch für euren eigenen Weg.",
-    licenseText:
-      "Die Lizenz erlaubt Nutzung, Änderung und Weitergabe, auch kommerziell. Der Lizenz- und Copyright-Hinweis bleibt erhalten.",
-    licenseLink: "Lizenz lesen",
-    buildNote:
-      "Motoko hilft, strukturell inkompatible Zustandsänderungen zu erkennen. Fachliche Tests, Berechtigungsprüfungen, Upgrade-Tests und Wiederherstellung bleiben Teil eurer Arbeit.",
-    economicsKicker: "Kostenmodell",
-    economicsTitle: "Keine Gebühr pro Kopf.\nEine ehrliche Gesamtrechnung.",
-    economicsIntro:
-      "kebabstack erhebt keine Lizenzgebühr pro Person. Was es euch insgesamt kostet, entscheidet sich an Infrastruktur, Integrationen und dem Aufwand eures Teams.",
-    economicsCards: [
-      [
-        "Gemeinsame Grundlagen",
-        "Ein Verzeichnis und eine Anmeldung können doppelte Integrationsarbeit reduzieren.",
-      ],
-      [
-        "Weniger separate Dienste",
-        "Die Motoko-Backends speichern Daten direkt im Canister. Auch Crumbs kann ohne separaten Collector laufen. Zusätzliche Integrationen und deren Betrieb gehören in eure Kalkulation.",
-      ],
-      [
-        "Eigene Prioritäten",
-        "Quellcode und App-Kontrolle erlauben eigene Erweiterungen. Pflege, Support und Updates gehören dann ebenfalls zu euch.",
-      ],
-    ],
-    costHeading: "SO VERGLEICHT IHR FAIR",
-    costParts: [
-      "kebabstack-Lizenz",
-      "Infrastruktur",
-      "Externe APIs",
-      "Betriebszeit",
-      "Anteilig Migration",
-    ],
-    costNote:
-      "Betriebszeit × interner Stundensatz; Migration über einen festgelegten Zeitraum verteilen. Nur tatsächlich kündbare Abos als Einsparung rechnen. Noch kein validierter Kosten- oder Kapazitätsbenchmark.",
-    startKicker: "Pilotprojekt",
-    startTitle: "Klein anfangen.\nMit echten Fragen.",
-    startIntro:
-      "Plant einen abgegrenzten Pilot mit Testdaten. Nicht die Anzahl installierter Apps entscheidet, sondern ob eure Abläufe damit besser funktionieren.",
-    pilot: [
-      [
-        "Umgebung festlegen",
-        "Engine, verantwortliche IT, Controller und Wiederherstellung klären. Der erste Aufbau erfolgt über die Kommandozeile.",
-      ],
-      [
-        "Einen Ablauf ausprobieren",
-        "Fünf Testpersonen anlegen, ein Gerät zuweisen, eine Anfrage genehmigen und eine Person wieder sperren.",
-      ],
-      [
-        "Betrieb erproben",
-        "Update, Hub-Ausfall und Wiederherstellung mit Testdaten durchspielen. Zeit, Fehler und verbleibende Fremdsysteme festhalten.",
-      ],
-    ],
-    downloadPilot: "Pilot-Checkliste herunterladen",
-    roadmapTitle: "Wo wir heute stehen.",
-    roadmap: [
-      [
-        "Alpha",
-        "Die Suite einschließlich Crumbs und Desk-Rufbereitschaft ist als Alpha implementiert. Für abgegrenzte Tests und technische Evaluation.",
-      ],
-      [
-        "Geplant",
-        "Phone für iOS und Android: mobiler Stack-Zugang, Incident-Alarme und Alarmbereitschafts-Check. Noch nicht verfügbar.",
-      ],
-      [
-        "Öffentlich verfügbar",
-        "Die komplette Alpha als MIT-Quellcode: Apps, SDK, Tests, Installationshilfen und Designstandard auf GitHub.",
-      ],
-      [
-        "Coming soon",
-        "Integration in den OpenCloud Marketplace. Noch kein Marketplace-Installationsweg verfügbar.",
-      ],
-    ],
-    roadmapNote:
-      "Quellcode prüfen, lokal testen und einen abgegrenzten Pilot starten. Die manuelle Installation ist im öffentlichen Repository dokumentiert.",
-    faqTitle: "Gute Fragen. Klare Antworten.",
-    faq: [
-      [
-        "Passt Kebabstack zu OpenSaaS und OpenTeam?",
-        "Hub kann OpenTeam als optionale Verzeichnisquelle nutzen: Personen und Beschäftigungsstatus werden nach einer geprüften Vorschau übernommen und alle fünf Minuten abgeglichen. App-Rechte und Finance bleiben zentral in Hub. Der Connector ist als Alpha gegen die Verzeichnisschnittstelle lokal getestet; prüft eure konkrete OpenTeam-Version im Pilot. Gemeinsames OpenSaaS-Login und weitere Suite-Anbindungen sind damit noch nicht enthalten.",
-        "https://github.com/kebabstack/kebabstack-source/blob/main/docs/OPENTEAM.md",
-        "Einrichtung und Kompatibilitätsumfang",
-      ],
-      [
-        "Muss mein Team Blockchain oder Krypto verstehen?",
-        "Für die tägliche Arbeit bedient es ganz normale Web-Oberflächen. Die IT benötigt Plattformkenntnisse für Einrichtung und Betrieb. Cloud Engines werden als Infrastruktur betrieben; für Mitarbeitende ist kein eigener Token-Kauf Teil des App-Workflows.",
-      ],
-      [
-        "Ersetzt kebabstack unsere komplette IT-Landschaft?",
-        "Das hängt von euren Anforderungen ab. Die Suite deckt konkrete Aufgaben ab, ist aber kein vollständiger Ersatz für jedes IAM-, ITSM- oder Endpoint-Management-Produkt. E-Mail, Geräteverwaltung und weitere externe Dienste können weiterhin nötig sein.",
-      ],
-      [
-        "Können wir den Code wirklich selbst ändern?",
-        "Ja. Die vorhandene MIT-Lizenz erlaubt eigene Anpassungen, kommerzielle Nutzung und Weitergabe mit Lizenzhinweis. Die gesamte Alpha steht öffentlich auf GitHub. Enthaltene Drittbibliotheken und Bilder behalten ihre jeweiligen Lizenzen. Die Backends verwenden Motoko, die Frontends Web-Technologien; das SDK enthält eine Beispiel-App.",
-      ],
-      [
-        "Sind unsere Daten automatisch privat oder in der Schweiz?",
-        "Nein. Standort und Betreiber hängen von der gewählten Infrastruktur ab. Replikation ist keine Ende-zu-Ende-Verschlüsselung gegenüber Node-Betreibern. Identitätsanbieter, Slack oder KI-Dienste können zusätzliche Datenflüsse erzeugen. Prüft sie für euren konkreten Einsatz.",
-      ],
-      [
-        "Wie funktionieren Updates, Backups und Zugriffsentzug?",
-        "Kitchen verwaltet Releases; Vault bietet Snapshots je Canister. Es gibt keinen atomaren Suite-Backup und damit allein kein externes Disaster Recovery. Gebündelte Apps sperren ohne frische Hub-Bestätigung nach spätestens 60 Sekunden Verzeichnisalter; Verzögerungen externer Identitätsquellen kommen hinzu. Ein Hub-Ausfall unterbricht damit den App-Zugriff.",
-      ],
-      [
-        "Ist das schon produktionsreif?",
-        "Der aktuelle Stand ist Alpha. Funktionen sind implementiert, aber Kosten, Kapazität und Verfügbarkeit sind nicht durch belastbare Benchmarks abgesichert. Startet mit einem abgegrenzten Pilot und entscheidet anhand eurer Anforderungen, Tests und verfügbaren Betriebskapazität.",
-      ],
-    ],
-    endTitle: "Fertige Bausteine.\nOffene Möglichkeiten.",
-    endLink: "Zurück zum Stack",
-    footerTag: "Die IT-Suite zum Selbstweiterdenken.",
-    footerStatus: "Alpha · OpenCloud Marketplace coming soon",
-    contact: "Kontakt",
-    contactLabel: "Kontakt per E-Mail",
-    footerLicense: "MIT-Lizenz",
-    footerVersion: "Version",
-    footerPrivacy:
-      "Diese Seite verwendet keine Analyse- oder Marketing-Tracker. Deine Farbschema-Auswahl wird nur lokal gespeichert. Die Infrastruktur kann technische Zugriffsprotokolle verarbeiten.",
-    notFound: "Diese Seite gibt es hier nicht.",
-    backHome: "Zur Startseite",
-    theme: "Farbschema",
-    themeOptions: ["System", "Hell", "Dunkel"],
-  },
-  en: {
-    title: "Kebabstack | Connected IT tools for startups on OpenCloud",
-    description:
-      "The open IT suite for startups and SMEs. Connect people, devices, support and contracts — on your Cloud Engine, with code your team can make its own.",
-    nav: ["The stack", "The technology", "Make it yours", "Plan a pilot"],
-    skip: "Skip to content",
-    menu: "Menu",
-    eyebrow: "Open IT tools for startups and small teams",
-    hero: ["A workspace", "for your IT team."],
-    intro:
-      "Handle support requests, manage devices and review contracts. Your applications share one directory and run on your Cloud Engine.",
-    heroPrimary: "Explore the stack",
-    heroSecondary: "Explore the technology",
-    heroNotes: ["MIT licensed", "Currently in alpha"],
-    illustration: "Product illustration · Sample data",
-    suiteKicker: "Product examples",
-    suiteTitle: "How the stack works.",
-    suiteIntro:
-      "Explore real workflows from the implemented alpha. These are illustrated examples: names, devices and numbers are sample data, not customer results.",
-    alpha: "IMPLEMENTED · ALPHA",
-    explorerLabel: "Explore applications",
-    modules: [
-      {
-        id: "hub",
-        name: "Hub",
-        category: "People & access",
-        icon: "people",
-        title: "One starting point for your team.",
-        text: "Manage people, groups and app access centrally. Share sign-in, move between apps and use Operations to see what needs attention.",
-        features: [
-          "Passkeys & SSO; directory from Okta, SCIM or OpenTeam",
-          "Central roles and app permissions",
-          "Operations overview and paired team displays",
-        ],
-        note: "People and permissions form the shared foundation.",
-      },
-      {
-        id: "desk",
-        name: "Desk",
-        category: "Support & on-call",
-        icon: "ticket",
-        title: "A departure does not always start with a ticket.",
-        text: "When a known person is deactivated in Okta, OpenTeam, through SCIM or directly in Hub, Desk picks up the follow-up. IT reviews the reason, with authorized context from connected apps alongside the case.",
-        features: [
-          "CrowdStrike Falcon (alpha): manage and classify endpoint alerts in the helpdesk. Optionally show open alert counts on the Trust screen",
-          "Automatic review instead of forgotten follow-up",
-          "Hardware progress from Assets instead of duplicate checklists",
-          "Optional AI periodically reviews open internal tickets for clear completion comments",
-          "Also customer projects, on-call and HR/Finance reporting",
-        ],
-        note: "AI requires a connected provider and enabled assistance. Small batches run every 15 minutes; larger queues take longer. With Desk 0.40, reviews use the public thread including requester confirmation after staff help. Open cases can be reassessed after six hours. Desk can follow up in an idle Slack thread after one day. Checklists and approvals remain binding; decisions are recorded and tickets can be reopened. Internal notes and customer projects are excluded. AI can misclassify. Verified mobile alerting remains planned.",
-      },
-      {
-        id: "knowledge",
-        name: "Doku",
-        category: "Knowledge & documentation",
-        icon: "open-book",
-        title: "Keep the solution. Stop searching from scratch.",
-        text: "Turn a confirmed solution from an internal Desk ticket into an article, or write directly in Doku. Drafts are explicitly reviewed and published as traceable versions.",
-        features: [
-          "Rich-text editor, search and published version history",
-          "Reader, Author, Reviewer and Admin roles through Hub permissions",
-          "Share one published version through a revocable link; optional password and expiry",
-        ],
-        note: "Alpha: one internal library for all authorized readers, without separate knowledge spaces. External links share exactly one version; copies already read cannot be recalled. AI proposals, images and Slack reminders are planned. Desk drafts still require access to their source.",
-      },
-      {
-        id: "assets",
-        name: "Assets",
-        category: "Devices & inventory",
-        icon: "laptop",
-        title: "Know what you have. And who has it.",
-        text: "Record hardware, assign it to people and follow its handover history. Import existing MDM and Apple data, manage returns and coordinate sales.",
-        features: [
-          "Inventory and assignment history",
-          "Issue, return and reuse",
-          "Hardware sales with a dedicated dealroom",
-        ],
-        note: "Inventory complements your device management.",
-      },
-      {
-        id: "trust",
-        name: "Trust",
-        category: "Device posture",
-        icon: "shield",
-        title: "Device posture, with evidence.",
-        text: "A read-only osquery agent reports system facts. Trust shows current checks, missing evidence and the devices that need IT attention.",
-        features: [
-          "Checks with inspectable results",
-          "Employees can see their own devices",
-          "Remediation through your existing management tools",
-        ],
-        note: "Transparent posture checks. Not an MDM replacement.",
-      },
-      {
-        id: "contracts",
-        name: "Contracts",
-        category: "Software & contracts",
-        icon: "document",
-        title: "Stay ahead of the next renewal.",
-        text: "Review contracts alongside actual software payments: select Brex cards per space, import daily and assign individual charges to the right agreements. A guided conversation helps complete missing contract details.",
-        features: [
-          "SaaS overview and licence allocations",
-          "Renewals and cancellation deadlines",
-          "Brex payment review with individual assignments and optional AI",
-        ],
-        note: "Brex uses read permissions only. AI suggestions and changed terms require confirmation; no payments or vendor provisioning.",
-      },
-      {
-        id: "forms",
-        name: "Forms",
-        category: "Forms & review",
-        icon: "form",
-        title: "From submission to decision.",
-        text: "Build forms, collect responses through public links and review them together. With owners, ratings and a clear decision at the end.",
-        features: [
-          "Form builder and public links",
-          "Review pipeline with notes and ratings",
-          "Sharing, insights and CSV export",
-        ],
-        note: "Public participation; internal review with access controls.",
-      },
-      {
-        id: "watch",
-        name: "Watch",
-        category: "Domains & DNS",
-        icon: "globe",
-        title: "Give your domains some attention.",
-        text: "Monitor DNS configuration, domain findings and known expiry dates. Review the evidence and enable notifications where needed.",
-        features: [
-          "Domain and DNS monitoring",
-          "Findings with timestamps and evidence",
-          "Known expiry dates in view",
-        ],
-        note: "DNS and domain evidence, not HTTP uptime monitoring.",
-      },
-      {
-        id: "crumbs",
-        name: "Crumbs",
-        category: "Website analytics",
-        icon: "chart",
-        title: "See the traffic. Understand the next step.",
-        text: "Which sources bring interest — and which lead to an enquiry? Crumbs connects traffic, AI referrals, goals and revenue. Saved filters and funnels simplify recurring reports, with an overview across permitted websites.",
-        features: [
-          "AI referrals, campaign channels and scroll-depth goals",
-          "Funnels and source-attributed revenue, by currency",
-          "Multi-site overview, Hub permissions and data export",
-          "Google Search Console and Data Studio with setup guides",
-        ],
-        note: "Native collector, no cookies or browser storage by default. Optional consented browser recognition includes setup guidance and a revocable choice. Google connections need separate configuration. Review privacy and capacity for each website.",
-      },
-      {
-        id: "phone",
-        name: "Phone",
-        category: "iOS & Android",
-        icon: "phone",
-        planned: true,
-        tabStatus: "Planned",
-        status: "PLANNED · NOT YET AVAILABLE",
-        illustration: "Concept illustration · planned",
-        title: "Your stack. On the go, too.",
-        text: "A companion app for iOS and Android is planned: connect your own stack, open the existing web apps and receive and acknowledge incidents directly on your phone.",
-        features: [
-          "Revocable device authorization for convenient sign-in",
-          "Native incident alerts with direct acknowledgement",
-          "Alert-readiness check on sign-in and return, with a test alert",
-        ],
-        note: "Not yet available. Push needs additional infrastructure and platform approvals. Settings changes cannot always be detected immediately; delivery is not guaranteed.",
-      },
-    ],
-    moreTitle: "And a foundation for running it.",
-    supporting: [
-      [
-        "Kitchen",
-        "Installation & updates",
-        "Installs modules and applies verified releases. After the initial setup, manage apps from the Hub.",
-        "layers",
-      ],
-      [
-        "Vault",
-        "Snapshots & recovery",
-        "Create, schedule and restore snapshots. Per canister — not one atomic backup of the whole suite.",
-        "archive",
-      ],
-      [
-        "kebab-mcp",
-        "Your AI assistant",
-        "Connect your assistant to the apps. It acts with your existing rights; you configure integrations and data flows.",
-        "spark",
-      ],
-      [
-        "Ship the Bug",
-        "A small break",
-        "A game in 2D and 3D. Public play, with optional player names or Internet Identity and opt-in leaderboards.",
-        "bug",
-      ],
-    ],
-    engineKicker: "Hosting and data",
-    engineTitle: "Less infrastructure.\nMore time for your IT.",
-    engineIntro:
-      "Kebabstack’s core applications store their data with the application itself. There is no separate database for you to operate. Compatible upgrades retain tickets, device assignments and contracts.",
-    persistence: {
-      label: "HOW AN UPDATE WORKS",
-      before: "Existing app code",
-      update: "Compatible update",
-      after: "New app code",
-      dataTitle: "The stored data stays.",
-      data: ["Tickets", "Device assignments", "Contracts"],
-      caption: "Simplified principle · each application canister holds its own state.",
-      details: "What does orthogonal persistence mean?",
-      explanation: "Motoko retains persistent application state across calls and compatible code upgrades. A canister brings the program and its data together. Kebabstack uses this Motoko capability on ICP for its core applications.",
-      platform: "A Cloud Engine runs canisters on selected computers. ICP coordinates execution and replication; OpenCloud provides provisioning and management. Your team uses familiar web interfaces.",
-      sources: "Read about the technology and implementation",
-      links: [
-        ["Motoko: persistent state", "https://docs.internetcomputer.org/languages/motoko/fundamentals/actors/data-persistence/"],
-        ["Kebabstack: updates & recovery", "https://github.com/kebabstack/kebabstack-source/blob/main/kitchen/INSTALL.md"],
-      ],
-    },
-    enginePoints: [
-      [
-        "LESS TO OPERATE",
-        "No separate application database.",
-        "The core apps need no separate SQL service to set up, maintain or issue database credentials for. Code and stored state belong to the canister.",
-      ],
-      [
-        "CONTROLLED UPDATES",
-        "New version. Existing data.",
-        "Compatible upgrades retain stored state. Kebabstack’s update service first snapshots the backend and frontend, then verifies the installed release after the update.",
-      ],
-      [
-        "EASIER TO EXTEND",
-        "More room for your workflows.",
-        "Your own Motoko extensions can build on persistent state without connecting a separate database first. New data models and business logic still need review and testing.",
-      ],
-    ],
-    opencloudText:
-      "OpenCloud provides a way to provision and manage Cloud Engines. kebabstack is the IT suite that runs on them.",
-    opencloudLink: "Meet OpenCloud",
-    engineNote:
-      "Persistence does not replace backups or undo mistakes. Snapshots are per canister; recovery and data migrations still need planning. External integrations may require their own services. Operators, data location and the dependency on ICP remain part of the decision.",
-    buildKicker: "Source code and SDK",
-    buildTitle: "Your workflows are your own.\nYour software can be, too.",
-    buildIntro:
-      "An extra field. A different approval flow. An entirely new app. Open source and a shared SDK let your team build on what is already there.",
-    buildSteps: [
-      [
-        "01",
-        "Adapt",
-        "Fork existing apps and shape their interfaces or business logic around the way you work.",
-      ],
-      [
-        "02",
-        "Extend",
-        "Connect your own app with the SDK: reuse sign-in, the people directory and shared navigation.",
-      ],
-      [
-        "03",
-        "Keep building",
-        "Write code yourself or work with a coding agent. Review changes, test with data and roll them out deliberately.",
-      ],
-    ],
-    codeLabel: "YOUR STARTING POINT",
-    codeComment: "Your idea becomes part of the stack.",
-    tree: [
-      "Shared sign-in & permissions",
-      "Your service workflows",
-      "Your devices & assignments",
-      "Starting point for your own app",
-      "Guide for your team & coding agent",
-    ],
-    licenseTitle: "MIT. Take it your way.",
-    licenseText:
-      "The licence permits use, modification and redistribution, including commercially. Keep the copyright and licence notice.",
-    licenseLink: "Read the licence",
-    buildNote:
-      "Motoko helps detect structurally incompatible state changes. Business logic tests, authorization checks, upgrade tests and recovery remain your responsibility.",
-    economicsKicker: "Cost model",
-    economicsTitle: "No fee per seat.\nAn honest total cost.",
-    economicsIntro:
-      "kebabstack charges no per-person licence fee. Your total cost depends on infrastructure, integrations and the time your team puts in.",
-    economicsCards: [
-      [
-        "Shared foundations",
-        "A shared directory and sign-in can reduce duplicate integration work.",
-      ],
-      [
-        "Fewer separate services",
-        "The Motoko backends store data directly in canister state. Crumbs can run without a separate collector. Include additional integrations and their operation in your cost model.",
-      ],
-      [
-        "Your own priorities",
-        "Source access and application control enable your own extensions. Maintenance, support and updates become your responsibility, too.",
-      ],
-    ],
-    costHeading: "COMPARE THE WHOLE PICTURE",
-    costParts: [
-      "kebabstack licence",
-      "Infrastructure",
-      "External APIs",
-      "Operating time",
-      "Amortized migration",
-    ],
-    costNote:
-      "Operating hours × internal hourly cost; spread migration over an agreed period. Count only subscriptions you can actually cancel. No validated cost or capacity benchmark yet.",
-    startKicker: "Pilot project",
-    startTitle: "Start small.\nAsk real questions.",
-    startIntro:
-      "Plan a bounded pilot with test data. Success is not the number of apps installed, but whether your workflows actually work better.",
-    pilot: [
-      [
-        "Define the environment",
-        "Agree the engine, responsible IT team, controllers and recovery. Initial setup uses the command line.",
-      ],
-      [
-        "Try a complete workflow",
-        "Create five test people, assign a device, approve a request and deactivate a person again.",
-      ],
-      [
-        "Exercise the operation",
-        "Test an update, a Hub outage and a restore with sample data. Record time, failures and the external services you still need.",
-      ],
-    ],
-    downloadPilot: "Download the pilot checklist",
-    roadmapTitle: "Where things stand.",
-    roadmap: [
-      [
-        "Alpha",
-        "The suite, including Crumbs and Desk on-call, is implemented as alpha. For bounded tests and technical evaluation.",
-      ],
-      [
-        "Planned",
-        "Phone for iOS and Android: mobile stack access, incident alerts and an alert-readiness check. Not yet available.",
-      ],
-      [
-        "Public source",
-        "The complete MIT alpha source on GitHub: apps, SDK, tests, installation guides and design standard.",
-      ],
-      [
-        "Coming soon",
-        "OpenCloud Marketplace integration. No marketplace installation path is available yet.",
-      ],
-    ],
-    roadmapNote:
-      "Review the source, run the local checks and start a bounded pilot. Manual installation is documented in the public repository.",
-    faqTitle: "Good questions. Clear answers.",
-    faq: [
-      [
-        "Does Kebabstack work with OpenSaaS and OpenTeam?",
-        "Hub can use OpenTeam as an optional directory source: people and employment status are imported after a reviewed preview, then checked every five minutes. App permissions and Finance stay central in Hub. This alpha connector is locally tested against the directory interface; pilot your specific OpenTeam version before adoption. Shared OpenSaaS sign-in and wider suite integration are not included.",
-        "https://github.com/kebabstack/kebabstack-source/blob/main/docs/OPENTEAM.md",
-        "Setup and compatibility scope",
-      ],
-      [
-        "Does my team need to understand blockchain or crypto?",
-        "For everyday work, they use regular web interfaces. IT operators need platform knowledge for setup and operation. Cloud Engines are operated as infrastructure; employees do not need to buy tokens as part of the app workflow.",
-      ],
-      [
-        "Does kebabstack replace our entire IT landscape?",
-        "That depends on your requirements. The suite covers specific jobs, but is not a feature-complete replacement for every IAM, ITSM or endpoint-management product. Email, device management and other external services may still be needed.",
-      ],
-      [
-        "Can we really change the code ourselves?",
-        "Yes. The existing MIT licence permits modifications, commercial use and redistribution with the licence notice. The complete alpha is public on GitHub. Included third-party libraries and images retain their own licenses. Backends use Motoko, frontends use web technologies, and the SDK includes an example app.",
-      ],
-      [
-        "Is our data automatically private or hosted in Switzerland?",
-        "No. Locations and operators depend on the infrastructure you choose. Replication is not end-to-end encryption against node operators. Identity providers, Slack or AI services can introduce additional data flows. Review them for your specific use.",
-      ],
-      [
-        "How do updates, backups and access revocation work?",
-        "Kitchen manages releases; Vault provides per-canister snapshots. There is no atomic suite backup or complete off-site disaster recovery. Bundled apps deny access when directory data reaches 60 seconds without fresh Hub confirmation; upstream identity synchronization adds latency. A Hub outage therefore interrupts app access.",
-      ],
-      [
-        "Is it production-ready?",
-        "The current status is alpha. Features are implemented, but cost, capacity and availability have not been established by validated benchmarks. Start with a bounded pilot and decide based on your requirements, testing and operating capacity.",
-      ],
-    ],
-    endTitle: "Ready-made building blocks.\nOpen possibilities.",
-    endLink: "Back to the stack",
-    footerTag: "The IT suite you can make your own.",
-    footerStatus: "Alpha · OpenCloud Marketplace coming soon",
-    contact: "Contact",
-    contactLabel: "Contact by email",
-    footerLicense: "MIT licence",
-    footerVersion: "Version",
-    footerPrivacy:
-      "This site uses no analytics or marketing trackers. Your appearance preference is stored only locally. Infrastructure may process technical access logs.",
-    notFound: "This page is not here.",
-    backHome: "Back to home",
-    theme: "Appearance",
-    themeOptions: ["System", "Light", "Dark"],
-  },
+// The public repository publishes module versions independently of this site.
+export const source = "https://github.com/kebabstack/kebabstack-source";
+export const revision = "b508ae0dd0514184838e6cb78bed04876a305094";
+export const manual = source + "/blob/main/";
+export const versions = {
+  hub: "0.50.0",
+  desk: "0.42.1",
+  knowledge: "0.2.1",
+  assets: "0.31.2",
+  trust: "0.12.2",
+  contracts: "0.21.2",
+  forms: "0.9.2",
+  watch: "0.12.2",
+  crumbs: "0.13.1",
 };
+function copy(lang) {
+  const t = (de, en) => (lang === "de" ? de : en);
+  return {
+    title: t(
+      "Kebabstack – Open-Source-IT für Teams auf Open Cloud und ICP",
+      "Kebabstack – Open-source IT tools for teams on Open Cloud and ICP",
+    ),
+    description: t(
+      "Support, Geräte und Zugriffsrechte auf deiner Cloud Engine verwalten. Erkunde die neun Kebabstack-Apps, den MIT-Quellcode und den ersten Pilot auf ICP.",
+      "Manage support, devices and access on your own Cloud Engine. Explore nine Kebabstack apps, check the MIT source and plan your first pilot on ICP.",
+    ),
+    nav: t(
+      ["Apps", "Open Cloud", "Entwickler", "Lokal testen"],
+      ["Apps", "Open Cloud", "Developers", "Try locally"],
+    ),
+    skip: t("Zum Inhalt", "Skip to content"),
+    menu: t("Menü", "Menu"),
+    theme: t("Darstellung", "Appearance"),
+    themeOptions: t(["System", "Hell", "Dunkel"], ["System", "Light", "Dark"]),
+    hero: t(["Deine IT.", "Deine Cloud."], ["Your IT.", "Your cloud."]),
+    intro: t(
+      "Kebabstack verbindet Support, Geräte und Zugriffsrechte in einer offenen IT-Suite. Dein Team betreibt die Apps mit einer eigenen Cloud Engine auf dem Internet Computer (ICP).",
+      "Kebabstack brings support, devices and access together in one open-source IT suite. Your team runs the apps on its own Cloud Engine on the Internet Computer (ICP).",
+    ),
+    heroPrimary: t("Apps entdecken", "Explore apps"),
+    heroSecondary: t("Auf GitHub ansehen", "View on GitHub"),
+    explorerLabel: t("Apps im Einsatz", "Apps at work"),
+    illustration: t(
+      "Produktbeispiel mit fiktiven Daten",
+      "Illustration with sample data",
+    ),
+    modules: [
+      {
+        id: "hub",
+        name: "Hub",
+        icon: "people",
+        category: t("Identität & Rechte", "Identity & access"),
+        title: t("Wer darf welche App öffnen?", "Who can use each app?"),
+        text: t(
+          "Lege dein Team einmal an und steuere im Hub, wer Geräte verwaltet, Tickets bearbeitet oder Verträge lesen darf.",
+          "Set up your team once. Use Hub to decide who manages devices, handles tickets or reads contracts.",
+        ),
+        features: t(
+          [
+            "Passkeys, optional Okta oder OpenTeam",
+            "Persönliche Hinweise über einen gekoppelten Desk-Bot in Open Messaging",
+          ],
+          [
+            "Passkeys with optional Okta or OpenTeam sign-in",
+            "Personal alerts through a paired Desk bot in Open Messaging",
+          ],
+        ),
+        note: t(
+          "Die OpenTeam-Anmeldung erfordert eine einmalige Verknüpfung. Der Verzeichnisimport ist separat.",
+          "OpenTeam sign-in requires one-time linking. Directory import is a separate choice.",
+        ),
+      },
+      {
+        id: "desk",
+        name: "Desk",
+        icon: "ticket",
+        category: t("Support & Rufbereitschaft", "Support & on-call"),
+        title: t("Wer gibt den Laptop zurück?", "Who returns the laptop?"),
+        text: t(
+          "Alex verlässt das Team. Sobald das Konto deaktiviert wird, kann die IT in Desk den Austritt prüfen und die Rückgabe der Geräte verfolgen.",
+          "Alex leaves the team. Once the account is disabled, IT can review the departure in Desk and track each item Alex needs to return.",
+        ),
+        features: t(
+          [
+            "Zugewiesene Geräte direkt im Fall prüfen",
+            "Offene Rückgaben bis zum Abschluss verfolgen",
+          ],
+          [
+            "Check assigned equipment in the case",
+            "Follow up on outstanding returns before closing",
+          ],
+        ),
+        note: t(
+          "Für Supportanfragen kann Desk auch einen Open Messaging-Kanal verbinden. Antworten erscheinen im selben Thread.",
+          "Desk can also connect an Open Messaging support channel. Public replies appear in the original thread.",
+        ),
+      },
+      {
+        id: "knowledge",
+        name: "Doku",
+        icon: "open-book",
+        category: t("Wissen", "Knowledge"),
+        title: t("Die Lösung fürs nächste Ticket.", "A fix worth keeping."),
+        text: t(
+          "Aus einem gelösten Fall wird ein Entwurf für die nächste Schicht. Prüfe ihn im Team und veröffentliche die Anleitung in Doku.",
+          "Turn a resolved case into a draft for the next shift. Review it with the team and publish the instructions in Doku.",
+        ),
+        features: t(
+          [
+            "Änderungen als Versionen nachvollziehen",
+            "Eine ausgewählte Version über einen Link teilen",
+          ],
+          [
+            "Review changes across versions",
+            "Share a specific version by link",
+          ],
+        ),
+        note: t(
+          "Berechtigte Lesende teilen sich eine Bibliothek. Für Entwürfe aus Desk ist Zugriff auf die Quelle nötig.",
+          "Readers share one library. Desk drafts still require access to their source.",
+        ),
+      },
+      {
+        id: "assets",
+        name: "Assets",
+        icon: "laptop",
+        category: t("Inventar", "Inventory"),
+        title: t("Vom Lager bis zum Verkauf.", "From inventory to sale."),
+        text: t(
+          "Ein ehemaliger Mitarbeiter kauft sein Notebook. Auch nach der Zahlung sieht die IT in Assets, dass die Übergabe noch aussteht.",
+          "A former employee buys their laptop. Even after payment, IT can see in Assets that the device still needs to be handed over.",
+        ),
+        features: t(
+          [
+            "Geräte Personen aus dem Hub zuordnen",
+            "Rückgaben und Bestand prüfen",
+          ],
+          [
+            "Assign devices to people from Hub",
+            "Review returns and available stock",
+          ],
+        ),
+        note: t(
+          "Die Inventarliste ergänzt deine Geräteverwaltung.",
+          "Inventory works alongside your device management tools.",
+        ),
+      },
+      {
+        id: "trust",
+        name: "Trust",
+        icon: "shield",
+        category: t("Gerätezustand", "Device posture"),
+        title: t("Was fehlt auf diesem Gerät?", "What needs attention?"),
+        text: t(
+          "Öffne den Bericht eines Geräts und sieh, welche Prüfungen bestanden wurden und wo ein Nachweis fehlt.",
+          "Open a device report to see which checks passed and which still need evidence.",
+        ),
+        features: t(
+          [
+            "Prüfergebnisse pro Gerät ansehen",
+            "Fehlende Daten von fehlgeschlagenen Prüfungen unterscheiden",
+          ],
+          [
+            "Inspect individual checks",
+            "Tell missing evidence from failed checks",
+          ],
+        ),
+        note: t(
+          "Trust zeigt den Zustand. Änderungen am Gerät bleiben Aufgabe der IT.",
+          "Trust reports device posture. IT still handles remediation.",
+        ),
+      },
+      {
+        id: "contracts",
+        name: "Contracts",
+        icon: "document",
+        category: t("Verträge", "Agreements"),
+        title: t("Vor der Verlängerung entscheiden.", "Decide before renewal."),
+        text: t(
+          "Prüfe mit der zuständigen Person, ob das Team eine Lizenz noch braucht, bevor die Kündigungsfrist abläuft.",
+          "Review a subscription with its owner while there is still time to cancel it.",
+        ),
+        features: t(
+          [
+            "Laufzeiten und Kosten vergleichen",
+            "Zuständigkeiten und Fristen festhalten",
+          ],
+          ["Compare terms and costs", "Track owners and deadlines"],
+        ),
+        note: t(
+          "Vertragsänderungen brauchen Bestätigung. Buchungen und Zahlungen laufen ausserhalb der App.",
+          "Changes need confirmation. Purchases and payments happen outside the app.",
+        ),
+      },
+      {
+        id: "forms",
+        name: "Forms",
+        icon: "form",
+        category: t("Anträge", "Requests"),
+        title: t("Ein Antrag mit allen Angaben.", "Get the details up front."),
+        text: t(
+          "Erfasse Anträge über ein Formular und lass die zuständige Person intern über jede Eingabe entscheiden.",
+          "Collect requests in a form and route each submission to an internal reviewer.",
+        ),
+        features: t(
+          [
+            "Formular veröffentlichen",
+            "Eingaben prüfen und Entscheidungen dokumentieren",
+          ],
+          ["Publish a form", "Review submissions and record decisions"],
+        ),
+        note: t(
+          "Die Teilnahme ist öffentlich möglich. Die Prüfung bleibt intern.",
+          "Forms can be public. Review is restricted to authorised staff.",
+        ),
+      },
+      {
+        id: "watch",
+        name: "Watch",
+        icon: "globe",
+        category: t("Domains & DNS", "Domains & DNS"),
+        title: t("Was hat sich im DNS geändert?", "What changed in DNS?"),
+        text: t(
+          "Prüfe die letzte Meldung zu einer Domain und vergleiche die gefundenen Einträge mit der erwarteten Konfiguration.",
+          "Review the latest domain alert and compare observed records with your expected configuration.",
+        ),
+        features: t(
+          [
+            "Domains im Blick behalten",
+            "Den Befund hinter einer Meldung prüfen",
+          ],
+          ["Follow your domains", "Inspect evidence behind an alert"],
+        ),
+        note: t(
+          "Watch prüft Domains und DNS. Für HTTP-Verfügbarkeit brauchst du einen separaten Monitor.",
+          "Watch checks domains and DNS. Monitor HTTP availability separately.",
+        ),
+      },
+      {
+        id: "crumbs",
+        name: "Crumbs",
+        icon: "chart",
+        category: t("Webanalyse", "Web analytics"),
+        title: t("Wo steigen Besucher aus?", "Where do visitors drop off?"),
+        text: t(
+          "Vergleiche zwei Wochen. Sieh, welche Kanäle Besuche bringen und wie viele Menschen den letzten Schritt erreichen.",
+          "Compare two weeks. See which channels brought visits and how many visitors reached the final step.",
+        ),
+        features: t(
+          [
+            "Zeiträume im Beispiel wechseln",
+            "Schritte bis zum Ziel vergleichen",
+          ],
+          [
+            "Switch periods in the example",
+            "Compare progress through the funnel",
+          ],
+        ),
+        note: t(
+          "Der Crumbs Collector arbeitet standardmässig ohne Cookies. Prüfe Datenschutz und Kapazität für jede Website.",
+          "The Crumbs collector is cookieless by default. Review privacy and capacity for each site.",
+        ),
+      },
+      {
+        id: "phone",
+        name: "Phone",
+        icon: "phone",
+        category: "iOS & Android",
+        planned: true,
+        tabStatus: t("Geplant", "Planned"),
+        status: t("GEPLANT · KONZEPT", "PLANNED · CONCEPT"),
+        illustration: t(
+          "Konzept für die geplante App",
+          "Concept for the planned app",
+        ),
+        title: t("Rufbereitschaft unterwegs.", "On call away from your desk."),
+        text: t(
+          "Die geplante Begleit-App soll das Team bei einem Vorfall auf dem Handy erreichen.",
+          "The proposed companion app would bring incident alerts to your phone.",
+        ),
+        features: t(
+          [
+            "Alarm direkt bestätigen",
+            "Benachrichtigungen vor der Schicht testen",
+          ],
+          ["Acknowledge an alert", "Test notifications before a shift"],
+        ),
+        note: t(
+          "Noch nicht verfügbar. Die Zustellung hängt auch vom Betriebssystem und der Push-Infrastruktur ab.",
+          "Not available yet. Delivery would also depend on the operating system and push infrastructure.",
+        ),
+      },
+    ],
+    supporting: [
+      [
+        "Kitchen",
+        "layers",
+        t(
+          "Installiert und aktualisiert Module über Hub → Apps.",
+          "Installs and updates modules from Hub → Apps.",
+        ),
+      ],
+      [
+        "Vault",
+        "archive",
+        t(
+          "Sichert einzelne Canister und stellt sie wieder her.",
+          "Takes and restores snapshots of individual canisters.",
+        ),
+      ],
+      [
+        "kebab-mcp",
+        "spark",
+        t(
+          "Verbindet einen KI-Assistenten mit deinen App-Rechten.",
+          "Connects an AI assistant using your existing app permissions.",
+        ),
+      ],
+      [
+        "Ship the Bug",
+        "bug",
+        t(
+          "Ein optionales Spiel für die Pause, in 2D und 3D.",
+          "An optional game for a break in 2D or 3D.",
+        ),
+      ],
+    ],
+    engineNote: t(
+      "Jeder gewählte Knoten repliziert den Zustand der Engine. Prüfe Standorte, Betreiber und externe Datenflüsse vor dem Einsatz.",
+      "Each selected node replicates the engine state. Review locations, providers and external data flows before deployment.",
+    ),
+    buildNote: t(
+      "Prüfe die Berechtigungen im Backend und teste Upgrades mit vorhandenen Daten.",
+      "Enforce permissions in the backend and test upgrades against existing data.",
+    ),
+    roadmap: t(
+      [
+        [
+          "Public Alpha",
+          "Hub und acht Fachanwendungen sind als MIT-Quellcode verfügbar. Teste sie zuerst mit erfundenen Daten.",
+        ],
+        [
+          "Noch offen",
+          "Phone ist bisher ein Konzept.",
+        ],
+      ],
+      [
+        [
+          "Public Alpha",
+          "Hub and eight apps are available as MIT source. Use synthetic data first.",
+        ],
+        [
+          "Still ahead",
+          "Phone is still a concept.",
+        ],
+      ],
+    ),
+    localTitle: t("Hub lokal testen.", "Try Hub locally."),
+    localIntro: t(
+      "Erkunde den Hub mit Beispieldaten. Du brauchst Git und Node.js 24 mit npm. Ein Konto oder eine Cloud Engine brauchst du dafür nicht.",
+      "Explore Hub with sample data. Use Git and Node.js 24 with npm. No account or Cloud Engine required.",
+    ),
+    localNext: t(
+      "Öffne die Adresse aus dem Terminal. Wähle „Local preview · Start here“ und finde in Operations die zwei überfälligen Anfragen. Mit Strg+C beendest du die Vorschau.",
+      "Open the address printed in the terminal. Choose “Local preview · Start here” and find the two overdue requests in Operations. Press Ctrl+C to stop.",
+    ),
+    firstRun: t("Anleitung für dich und deinen KI-Agenten", "Guide for you and your coding agent"),
+    pilot: t(
+      [
+        [
+          "Testumgebung vorbereiten",
+          "Eine eigene Cloud Engine bereitstellen, die CLI mit der Konsolenidentität verbinden und Kitchen aus dem Quellcode installieren.",
+        ],
+        [
+          "Zugriff einrichten",
+          "Kitchen mit Passkey und Einmalcode öffnen. Hub und Vault installieren. Hub mit demselben Passkey und eigenem Code übernehmen, dann Desk und Assets über Apps hinzufügen.",
+        ],
+        [
+          "Einen Austritt durchspielen",
+          "Eine Testperson anlegen, Rechte vergeben und ein Notebook zuweisen. Konto deaktivieren, Rückgabe bearbeiten und Zugriff erneut prüfen. Danach die Wiederherstellung testen.",
+        ],
+      ],
+      [
+        [
+          "Prepare a test environment",
+          "Provision a Cloud Engine, link the CLI to your console identity and install Kitchen from source.",
+        ],
+        [
+          "Set up access",
+          "Open Kitchen with a passkey and setup code. Install Hub and Vault. Claim Hub with the same passkey and a separate code, then add Desk and Assets from Apps.",
+        ],
+        [
+          "Run a departure",
+          "Create a test user, grant access and assign a laptop. Disable the account, record the return and check access again. Then test recovery.",
+        ],
+      ],
+    ),
+    downloadPilot: t("Checkliste herunterladen", "Download checklist"),
+    costHeading: t("Was kostet der Betrieb?", "What does it cost to run?"),
+    costParts: t(
+      ["Knotenmiete", "Nutzung", "Externe Dienste", "Arbeitszeit"],
+      ["Node rental", "Usage", "External services", "Staff time"],
+    ),
+    costNote: t(
+      "Die MIT-Lizenz hat keine Gebühr pro Person. Vergleiche die monatlichen Gesamtkosten bei gleicher Last und rechne nur mit Lizenzen, die du tatsächlich ablösen kannst.",
+      "The MIT licence has no per-user fee. Compare total monthly costs under the same workload and count only subscriptions you can actually retire.",
+    ),
+    faqTitle: t("Häufige Fragen", "Common questions"),
+    faq: t(
+      [
+        [
+          "Ist Kebabstack ein Produkt von Open Cloud?",
+          "Kebabstack ist ein unabhängiges Open-Source-Projekt. Open Cloud stellt die Umgebung bereit, in der du die Apps auf dem Internet Computer betreiben kannst.",
+        ],
+        [
+          "Kann ich direkt loslegen?",
+          "Ja. Klone das Repository und starte im Hauptordner mit npm start die lokale Hub-Vorschau. Die Antworten der Apps sind simuliert. Für den Pilotbetrieb mit echten Diensten brauchst du eine Cloud Engine.",
+        ],
+        [
+          "Braucht jede Person eine Wallet?",
+          "Für die tägliche Arbeit im Hub gibt es Passkeys. Optional lassen sich Okta oder OpenTeam einrichten. Die Bezahlung der Engine regelt das Betriebsteam zentral.",
+        ],
+        [
+          "Wie funktioniert Open Messaging?",
+          "Verbinde einen Supportkanal mit Desk. Das Team bearbeitet Tickets intern und kann öffentlich im Thread antworten. Persönliche Hinweise aus dem Hub erfordern eine separate Kopplung mit dem Desk-Bot.",
+        ],
+        [
+          "Wo liegen meine Daten?",
+          "Die Canister laufen auf den Knoten deiner Engine. Dienste wie Okta oder Slack verarbeiten zusätzlich Daten ausserhalb der Engine. Prüfe für jede Anbindung, was übertragen wird und wer darauf zugreifen kann.",
+        ],
+        [
+          "Wie sichere ich die Apps?",
+          "Vault erstellt und restauriert Snapshots pro Canister. Lege die Reihenfolge für zusammenhängende Apps fest und teste die Wiederherstellung. Die Snapshots ergeben keinen gemeinsamen Zeitpunkt für die ganze Suite.",
+        ],
+        [
+          "Wie weit ist die Alpha?",
+          "Prüfe vor dem Einsatz mit echten Daten Rollen, Upgrades, Ausfälle und die dokumentierten Einschränkungen. Die Apps haben eigene Versionsnummern. Phone ist bisher ein Konzept.",
+        ],
+      ],
+      [
+        [
+          "Is Kebabstack an Open Cloud product?",
+          "Kebabstack is an independent open-source project. Open Cloud provides an environment where you can run the apps on the Internet Computer.",
+        ],
+        [
+          "Can I try it straight away?",
+          "Yes. Clone the repository and run npm start from its root to try the local Hub preview. App responses are simulated. A pilot with live services requires a Cloud Engine.",
+        ],
+        [
+          "Does everyone need a wallet?",
+          "People can use passkeys for everyday Hub access. Okta and OpenTeam are optional. Your operations team funds the engine centrally.",
+        ],
+        [
+          "How does Open Messaging work?",
+          "Connect a support channel to Desk. Agents handle tickets internally and can reply publicly in the thread. Personal Hub notifications require a separate pairing with the Desk bot.",
+        ],
+        [
+          "Where is my data stored?",
+          "Canisters run on the nodes of your engine. Integrations such as Okta or Slack also process data outside the engine. Review each connection for what it sends and who has access.",
+        ],
+        [
+          "How do backups work?",
+          "Vault takes and restores snapshots per canister. Plan the order for connected apps and test recovery. The snapshots do not capture the whole suite at the same instant.",
+        ],
+        [
+          "How mature is the alpha?",
+          "Check permissions, upgrades, outages and documented limitations before using real data. Apps have independent version numbers. Phone is still a concept.",
+        ],
+      ],
+    ),
+    footerTag: t(
+      "Offene IT-Tools für kleine Teams.",
+      "Open-source IT tools for small teams.",
+    ),
+    footerStatus: "Public Alpha",
+    footerLicense: t("MIT-Lizenz", "MIT licence"),
+    footerVersion: "Website",
+    footerPrivacy: t(
+      "Ohne Tracking. Die Darstellungsoption bleibt in deinem Browser.",
+      "No tracking. Your appearance preference stays in this browser.",
+    ),
+    backHome: t("Zur Startseite", "Back home"),
+    notFound: t(
+      "Diese Seite ist nicht verfügbar.",
+      "This page is unavailable.",
+    ),
+  };
+}
+export const content = { de: copy("de"), en: copy("en") };

@@ -25,9 +25,12 @@
     "@dfinity/pic": "0.23.0",
     "@icp-sdk/bindgen": "0.4.0",
     "esbuild": "0.28.2",
-    "ic-mops": "3.2.0"
+    "ic-mops": "3.8.2",
+    "jsdom": "30.0.1"
   },
   "overrides": {
-    "smol-toml": "1.7.1"
+    "ic-mops": {
+      "minimatch": "11.0.13"
+    }
   }
 }

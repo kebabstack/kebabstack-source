@@ -1,114 +1,258 @@
 // Public decision guides. Claims are mapped to implementation in CONTENT.md.
 export const guides = [
   {
-    id: 'sovereign-it', icon: 'hub', app: 'hub',
+    id: "sovereign-it",
+    icon: "hub",
+    app: "hub",
     de: {
-      path: '/souveraene-it/', title: 'Souveräne IT für KMU auf OpenCloud | Kebabstack',
-      heading: 'Mehr Kontrolle über deine IT-Werkzeuge.', label: 'Souveräne IT',
-      description: 'Eine verbundene IT-Suite für KMU und Startups auf OpenCloud: zentrale Rechte, Support, Geräte und Verträge. Funktionen, Betrieb und Grenzen der Alpha.',
-      intro: 'Wer souveräne IT-Alternativen sucht, braucht mehr als eine neue Hosting-Adresse. Entscheidend ist, wer Zugriffe steuert, wie Daten zwischen Werkzeugen fließen und was das eigene Team selbst ändern kann.',
+      path: "/souveraene-it/",
+      title: "Souveräne IT für KMU auf Open Cloud | Kebabstack",
+      heading: "Was kontrollierst du auf Open Cloud?",
+      label: "Souveräne IT",
+      description:
+        "Probiere Kebabstack auf einer Cloud Engine aus. Prüfe mit zwei Testkonten, wer auf Daten zugreifen, Apps aktualisieren und ein Backup einspielen kann.",
+      intro:
+        "Dein Support braucht Zugriff auf Tickets. Darf er damit auch die Verträge der anfragenden Person lesen? Mit zwei Testkonten und einem erfundenen Fall kannst du prüfen, wie weit deine Kontrolle als Betreiber reicht.",
       sections: [
-        ['Was Kebabstack verbindet', 'Hub verwaltet Personen, Anmeldung und App-Rechte. Desk bearbeitet Anfragen, Assets zugewiesene Hardware, Trust den gemeldeten Gerätezustand und Contracts Vertragsentscheidungen. Forms, Watch und Crumbs ergänzen Formulare, Domain-Monitoring und Webanalyse. Der gemeinsame Kontext spart das erneute Zusammensuchen dieser Informationen.'],
-        ['OpenCloud als Betriebsgrundlage', 'Kebabstack läuft auf einer Cloud Engine, etwa OpenCloud. Die Anwendungsmodule speichern ihren Zustand in Canistern; für diese Module braucht das Team keinen eigenen SQL-Datenbankserver oder Kubernetes-Cluster. Der optionale Crumbs-Node-Collector hat eine lokale SQLite-Warteschlange. Die Infrastruktur nutzt ICP; Kebabstack ist keine beliebige Docker-Installation.'],
-        ['Gespeicherte Arbeit bleibt beim kompatiblen Update erhalten', 'Motokos orthogonale Persistenz hält den dauerhaft gespeicherten Zustand der Kernanwendungen über kompatible Updates hinweg vor. Dadurch entfällt eine separate Anwendungsdatenbank. Kebabstack sichert vor dem Update Backend und Oberfläche und prüft das installierte Release. Das ist eine Plattformfähigkeit, die die Suite nutzt. Inkompatible Datenmodelländerungen brauchen weiterhin geprüfte Migrationen; Persistenz ersetzt weder Backups noch Wiederherstellungstests.'],
-        ['Was souverän hier bedeutet', 'Die MIT-Lizenz erlaubt das Anpassen und Weiterentwickeln des Codes. Betreiber kontrollieren ihre Anwendungs-Canister und deren Controller. Datenstandort, Infrastrukturbetreiber und externe Dienste müssen sie gezielt auswählen und prüfen. Daraus folgt weder automatisch EU-only-Verarbeitung noch Vertraulichkeit gegenüber Infrastrukturbetreibern.'],
-        ['Ein gemeinsames Rechtemodell', 'Offizielle Apps übernehmen ihre Rollen aus Hub. Mitarbeitende erhalten eigene und ausdrücklich freigegebene Inhalte, Administratoren die ihnen zugewiesenen Bereiche. Upstream-Änderungen wirken erst, wenn Hub sie erfährt. Die Apps aktualisieren ihre Verzeichnisinformationen und verweigern Zugriffe bei zu alten Informationen; ein Hub-Ausfall kann deshalb die Anmeldung und Arbeit unterbrechen.'],
-        ['Welche Kosten bleiben?', 'Kebabstack hat keine eigene Lizenzgebühr pro Person. Cloud-Engine-Infrastruktur, externe APIs, Migration und Betriebszeit bleiben Kostenfaktoren. Ein Pilot sollte messen, welche bestehenden Abonnements wirklich entfallen können und wie viel Routinearbeit das Team tatsächlich spart. Es gibt noch keinen validierten Kapazitäts- oder Kostenbenchmark.'],
+        [
+          "Wo das Ticket liegt",
+          "Eine Cloud Engine auf Open Cloud stellt die Rechenleistung und den Speicher für deine Apps bereit. Sie laufen auf dem Internet Computer (ICP) in sogenannten Canistern. Ein Canister verbindet Programmcode mit Speicher. So kann Desk seine Tickets direkt im Backend ablegen. Eine separate SQL-Datenbank brauchst du dafür nicht.",
+        ],
+        [
+          "Wer was sehen darf",
+          "Lege in Hub zwei Testkonten ohne Adminrechte an. Stelle mit dem ersten eine Anfrage. Gib dem zweiten die Rolle Desk Agent und öffne damit den Fall. Für Vertragsdaten braucht es zusätzliche Rechte in Contracts. Teile dort einen Testvertrag, entziehe die Freigabe wieder und prüfe, was der Agent noch sieht.",
+        ],
+        [
+          "Was bei einem Ausfall passiert",
+          "Hub meldet den Apps, wenn du Rechte entziehst. Die Apps rufen das Verzeichnis zudem alle 30 Sekunden ab. Sind die Daten 60 Sekunden alt, verweigern sie den Zugriff. Bei einem Ausfall von Hub kann das die Arbeit unterbrechen. Änderungen aus einem externen Verzeichnis müssen zuerst bei Hub eintreffen.",
+        ],
+        [
+          "Wie du ein Update prüfst",
+          "Starte als Hub Owner ein verfügbares Update unter Apps. Kitchen prüft das Paket und erstellt vor dem Update je einen Snapshot von Backend und Oberfläche. Motoko erhält gespeicherte Daten bei kompatiblen Upgrades. Öffne danach das Ticket und kontrolliere, ob Inhalt und Berechtigungen noch stimmen.",
+        ],
+        [
+          "Wer im Ernstfall eingreifen kann",
+          "Prüfe, welche Konten und Dienste als Controller eingetragen sind. Sie können den Code deiner Canister ändern. Übe mit Vault die Wiederherstellung eines einzelnen Canisters. Jeder Snapshot hat seinen eigenen Zeitpunkt. Halte fest, wie du danach zusammengehörige Daten in mehreren Apps abgleichst.",
+        ],
+        [
+          "Was du selbst abklären musst",
+          "Den MIT-Quellcode kannst du anpassen. Für die Wahl der Infrastruktur prüfst du separat, wer die Rechner betreibt, wo sie stehen und welche Daten an externe Dienste gehen. Der Quellcode allein sagt nichts darüber aus, wer auf der Infrastruktur Daten einsehen kann.",
+        ],
       ],
-      decision: 'Für wen passt ein Pilot?', decisionText: 'Für kleine IT-Teams, die zusammenhängende Arbeitsabläufe selbst gestalten möchten und eine Alpha bewusst testen können. Wer sofort eine vollständig austauschbare Enterprise-ITSM- oder IAM-Lösung braucht, sollte die benötigten Funktionen zuerst einzeln prüfen.',
-      next: 'Den verbundenen Stack ansehen',
+      decision: "Lohnt sich der Betrieb für dein Team?",
+      decisionText:
+        "Kebabstack erhebt keine Lizenzgebühr pro Person. Erfasse im Pilot die Kosten für die Engine, externe Dienste und die Arbeitszeit für Einrichtung, Updates und Wiederherstellung. Vergleiche sie mit den Abos, die du danach tatsächlich kündigen könntest.",
+      next: "Zugriffsrechte in Hub ansehen",
     },
     en: {
-      path: '/en/sovereign-it/', title: 'Sovereign IT for small teams on OpenCloud | Kebabstack',
-      heading: 'More control over your IT tools.', label: 'Sovereign IT',
-      description: 'A connected IT suite for startups and SMEs on OpenCloud: shared permissions, support, assets and contracts. Explore the alpha, operating model and limits.',
-      intro: 'Sovereign IT takes more than a different hosting address. It matters who controls access, how information moves between tools and what your team can change itself.',
+      path: "/en/sovereign-it/",
+      title: "Sovereign IT on Open Cloud for small teams | Kebabstack",
+      heading: "What do you control on Open Cloud?",
+      label: "Sovereign IT",
+      description:
+        "Try Kebabstack on a Cloud Engine. Use two test accounts to check who can read records, update apps and restore data from a canister snapshot.",
+      intro:
+        "Your support team needs access to tickets. Does that also let them read the contracts assigned to the person who opened a ticket? Two test accounts and a fictional request can show you where your control as an operator starts and ends.",
       sections: [
-        ['What Kebabstack connects', 'Hub manages people, sign-in and app permissions. Desk handles requests, Assets assigned hardware, Trust reported device posture and Contracts renewal decisions. Forms, Watch and Crumbs add submissions, domain monitoring and web analytics. Shared context reduces the work of finding the same information again.'],
-        ['Running on OpenCloud', 'Kebabstack runs on a Cloud Engine such as OpenCloud. Application modules keep their state in canisters, without requiring a separately operated SQL database server or Kubernetes cluster. The optional Crumbs Node collector uses a local SQLite queue. The infrastructure uses ICP; Kebabstack is not a general-purpose Docker installation.'],
-        ['Stored work survives compatible upgrades', 'Motoko’s orthogonal persistence retains the core applications’ persistent state across compatible upgrades, without a separate application database. Kebabstack snapshots the backend and frontend before updating and verifies the installed release. This is a platform capability used by the suite. Incompatible data model changes still need reviewed migrations; persistence replaces neither backups nor recovery tests.'],
-        ['What sovereignty means here', 'The MIT license allows teams to adapt and extend the code. Operators control their application canisters and controllers. They still need to choose and review data locations, infrastructure operators and external services. This does not automatically provide EU-only processing or confidentiality from infrastructure operators.'],
-        ['One permission model', 'Official apps receive their roles from Hub. Employees see their own and explicitly shared content; administrators see the areas assigned to them. Upstream changes only take effect after Hub learns about them. Apps refresh their directory information and deny access when it becomes too old, so a Hub outage can interrupt sign-in and work.'],
-        ['What still costs money?', 'Kebabstack has no per-person license fee of its own. Cloud Engine infrastructure, external APIs, migration and operating time still cost money. A pilot should measure which subscriptions can actually be retired and how much routine work is saved. There is no validated capacity or cost benchmark yet.'],
+        [
+          "Where the ticket lives",
+          "A Cloud Engine on Open Cloud provides compute and storage for your apps. They run on the Internet Computer (ICP) in units called canisters. A canister holds code and data together. Desk can store tickets directly in its backend without a separate SQL database.",
+        ],
+        [
+          "Who can read it",
+          "Create two test accounts in Hub without admin rights. Have one submit a request and give the other the Desk Agent role. Open the case as the agent. Reading contract details also requires permission in Contracts. Share a test contract, revoke access and check what the agent can still see.",
+        ],
+        [
+          "What happens if Hub goes offline",
+          "Hub tells apps when you revoke access. Apps also refresh their copy of the directory every 30 seconds. Once that copy is 60 seconds old, they deny access. A Hub outage can interrupt work. If you manage identities elsewhere, changes have to reach Hub first.",
+        ],
+        [
+          "How to check an upgrade",
+          "As a Hub owner, start an available update under Apps. Kitchen verifies the package and takes separate snapshots of the backend and frontend before upgrading. Motoko keeps stored data across compatible upgrades. Reopen the ticket and check its contents and permissions.",
+        ],
+        [
+          "Who can step in",
+          "Review the accounts and services listed as controllers. They can change the code running in your canisters. Practise restoring one canister with Vault. Each snapshot captures a separate point in time, so document how you would reconcile related records across apps.",
+        ],
+        [
+          "What to check with your provider",
+          "You can adapt the MIT source code. To understand who can see your data, check who operates the machines, where they run and what information you send to external services. Running your own application still leaves you dependent on the underlying ICP infrastructure.",
+        ],
       ],
-      decision: 'Who should consider a pilot?', decisionText: 'Small IT teams that want to shape connected workflows and can deliberately evaluate an alpha. Teams requiring an immediate, complete replacement for enterprise ITSM or IAM should check their required capabilities individually first.',
-      next: 'Explore the connected stack',
+      decision: "Is it worth running yourself?",
+      decisionText:
+        "Kebabstack charges no per-seat licence fee. During the pilot, track the cost of your engine and external services, plus the hours spent on setup, updates and recovery. Compare that total with the subscriptions you could actually retire.",
+      next: "Explore permissions in Hub",
     },
   },
   {
-    id: 'offboarding', icon: 'desk', app: 'desk',
+    id: "offboarding",
+    icon: "desk",
+    app: "desk",
     de: {
-      path: '/it-offboarding/', title: 'IT-Offboarding mit Tickets und Hardware-Kontext | Kebabstack Desk',
-      heading: 'Ein gesperrter Account darf keine offene Aufgabe verstecken.', label: 'IT-Offboarding',
-      description: 'Hub erkennt eine Deaktivierung, Desk eröffnet die Prüfung und Assets liefert Hardware-Kontext. So unterstützt Kebabstack nachvollziehbares IT-Offboarding.',
-      intro: 'HR hat kein Ticket erstellt, aber der Account wurde bereits im Identity Provider deaktiviert. Kebabstack verbindet das technische Signal mit einer nachvollziehbaren Aufgabe für die IT.',
+      path: "/it-offboarding/",
+      title: "IT-Offboarding vom Konto bis zur Rückgabe | Kebabstack",
+      heading: "Konto gesperrt. Wo ist der Laptop?",
+      label: "IT-Offboarding",
+      description:
+        "Spiele einen Austritt mit Hub, Desk und Assets durch. Prüfe die Kontosperre, plane die Rückgabe und sieh, warum ein bezahlter Laptop noch offen sein kann.",
+      intro:
+        "Am Freitag sperrt die IT ein Konto. Am Montag kommt die Dockingstation zurück. Der Monitor steht noch zu Hause und die Person möchte den Laptop kaufen. Wie behältst du alle drei Geräte im Blick?",
       sections: [
-        ['1. Die Deaktivierung kommt in Hub an', 'Ein eingerichteter SCIM- oder Verzeichnisabgleich meldet die Änderung einer bekannten Person. Auch eine direkte Deaktivierung in Hub kann den Ablauf auslösen. Voraussetzung ist, dass Hub die Änderung tatsächlich erhält; Kebabstack kann einen unbekannten IdP-Zustand nicht erkennen.'],
-        ['2. Desk legt die Prüfung an', 'Bei eingerichtetem Lifecycle-Ablauf entsteht ein Prüfauftrag oder ein vorhandener offener Fall wird wiederverwendet. Eine Sperre ist noch kein Beweis für einen Austritt. Ein Agent klärt, ob die Person austritt oder beispielsweise vorübergehend gesperrt wurde.'],
-        ['3. Der Agent sieht den relevanten Kontext', 'Nach Bestätigung des Offboardings und den konfigurierten Freigaben werden zugewiesene Geräte und weitere Hardware aus Assets berücksichtigt. Informationen aus verbundenen Tools folgen deren Berechtigungen. Eine nicht erreichbare Quelle wird als fehlend angezeigt und zählt nicht als erledigt.'],
-        ['4. Hardware bekommt ein klares Ergebnis', 'IT plant Rückgabe, Weiterverwendung oder Verkauf. Ein ehemaliger Mitarbeiter kann als externer Käufer einen privaten Dealroom-Link nutzen, während sein Firmenkonto deaktiviert bleibt. Bezahlt bedeutet nicht übergeben: Vorbereitung, Freigabe aus der Geräteverwaltung und physische Übergabe sind eigene Schritte.'],
-        ['5. Menschen erledigen die verbleibende Arbeit', 'Kebabstack hilft, offene Schritte sichtbar zu machen und Ergebnisse nachzuhalten. Es löscht nicht automatisch einen Rechner und kündigt keine externen SaaS-Verträge. Externe Accounts, Versand, tatsächliche Gerätevorbereitung und unternehmensspezifische Freigaben müssen weiterhin verantwortlich erledigt werden.'],
+        [
+          "1. Den Grund der Sperre klären",
+          "Sobald Hub von der Deaktivierung einer bekannten Person erfährt, hält es die Änderung fest. Sie kann etwa über SCIM aus dem Firmenverzeichnis kommen oder direkt in Hub erfolgen. Desk eröffnet eine interne Prüfung oder ergänzt den bereits offenen Fall. Kläre zuerst, ob die Sperre nur vorübergehend ist.",
+        ],
+        [
+          "2. Den Austritt bestätigen",
+          "Bestätige den Austritt in Desk. Sobald alle erforderlichen Freigaben vorliegen, fragt Desk bei jeder verbundenen Assets-Installation die zugewiesenen Geräte ab. Ist eine Quelle nicht erreichbar, bleibt die Prüfung offen. Kontrolliere separat, welche Zugänge bei externen Anbietern noch aktiv sind.",
+        ],
+        [
+          "3. Die Dockingstation zurücknehmen",
+          "Öffne in Assets die Dockingstation. Vergleiche die Inventarnummer mit dem Gerät auf deinem Tisch und bestätige den Empfang. Jetzt ist die IT zuständig. Prüfe den Zustand und dokumentiere die nötigen Arbeiten, bevor du das Gerät zur Wiederverwendung freigibst.",
+        ],
+        [
+          "4. Die Rückgabe des Monitors planen",
+          "Trage in Assets ein, wer die Rückgabe betreut und bis wann der Monitor eintreffen soll. Bis zur bestätigten Rückgabe bleibt er der bisherigen Person zugeordnet. Auch eine geplante Weitergabe an ein anderes Team ändert die Zuordnung erst bei der tatsächlichen Übergabe.",
+        ],
+        [
+          "5. Den Laptop verkaufen",
+          "Über einen privaten Kauflink kann die Person den Laptop auch bei gesperrtem Firmenkonto kaufen. Nach der Zahlung muss die IT das Gerät noch vorbereiten, die Rechnung archivieren und die Übergabe bestätigen. Für das Löschen der Daten und die Freigabe aus der Geräteverwaltung bleibt dein Team zuständig.",
+        ],
+        [
+          "6. Den Fall abschliessen",
+          "Prüfe in Desk den Stand der drei Geräte. Solange nur die Dockingstation wieder einsatzbereit ist, steht der Zähler bei eins von drei. Folge den Verweisen zu den offenen Geräten in Assets und prüfe die übrigen Aufgaben in der Checkliste, bevor du den Fall abschliesst.",
+        ],
       ],
-      decision: 'So testest du den Ablauf', decisionText: 'Nimm eine Testperson und ein Testgerät. Prüfe Deaktivierung, vorübergehende Sperre, einen bereits offenen Fall und eine ausgefallene Datenquelle. Kontrolliere anschließend sowohl die Zugriffsrechte als auch die noch offenen Hardware-Aufgaben.',
-      next: 'Das Desk-Beispiel durchspielen',
+      decision: "Teste auch eine irrtümliche Sperre",
+      decisionText:
+        "Spiele das Beispiel mit einem Testkonto durch und aktiviere es vor Abschluss wieder. Desk sollte den Fall erneut zur Prüfung vorlegen und die bisherige Arbeit erhalten. Prüfe mit deinem Team, welche bereits geplanten Schritte du anhalten musst.",
+      next: "Den Fall in Desk ansehen",
     },
     en: {
-      path: '/en/it-offboarding/', title: 'IT offboarding with tickets and asset context | Kebabstack Desk',
-      heading: 'A disabled account should not hide unfinished work.', label: 'IT offboarding',
-      description: 'Hub detects deactivation, Desk opens a review and Assets supplies hardware context. See how Kebabstack supports accountable IT offboarding.',
-      intro: 'HR has not opened a ticket, but the identity provider has already disabled the account. Kebabstack connects that technical signal to a trackable task for IT.',
+      path: "/en/it-offboarding/",
+      title: "IT offboarding from lockout to handover | Kebabstack",
+      heading: "Account disabled. Where’s the laptop?",
+      label: "IT offboarding",
+      description:
+        "Follow a departure through Hub, Desk and Assets. Review a disabled account, plan equipment returns and see why a paid laptop can still be outstanding.",
+      intro:
+        "IT disables an account on Friday. On Monday the dock comes back, the monitor is still at home and the former employee wants to buy the laptop. How do you keep track of all three devices?",
       sections: [
-        ['1. Hub receives the change', 'A configured SCIM or directory connection reports the change for a known person. Direct deactivation in Hub can also trigger the flow. Hub must actually receive the change; Kebabstack cannot detect an unknown identity-provider state.'],
-        ['2. Desk opens a review', 'With the lifecycle workflow configured, Desk creates a review or reuses an existing open case. A disabled account does not prove that someone has left. An agent checks whether this is a departure or, for example, a temporary suspension.'],
-        ['3. The agent gets relevant context', 'After offboarding is confirmed and configured approvals are satisfied, assigned computers and other hardware from Assets enter the workflow. Information from connected tools follows their permissions. An unavailable source is shown as missing and does not count as complete.'],
-        ['4. Hardware gets a clear outcome', 'IT plans return, reuse or sale. A former employee can buy through a private external-buyer dealroom link while their company account stays disabled. Paid does not mean handed over: preparation, release from device management and physical handover are separate steps.'],
-        ['5. People finish the remaining work', 'Kebabstack helps surface unfinished tasks and record their outcomes. It does not automatically wipe a computer or cancel external SaaS contracts. External accounts, shipping, actual device preparation and company-specific approvals still need a responsible person.'],
+        [
+          "1. Find out why the account is disabled",
+          "Hub records the change once it learns that a known account has been deactivated. The change might come from your company directory via SCIM or from an admin in Hub. Desk opens an internal review or updates the existing open case. First check whether the suspension is temporary.",
+        ],
+        [
+          "2. Confirm the departure",
+          "Confirm the departure in Desk. Once the configured approvals are in place, Desk checks each connected Assets installation for assigned hardware. If a source is unavailable, the check stays open. Review access to external services separately with each provider.",
+        ],
+        [
+          "3. Check in the dock",
+          "Open the dock in Assets. Match its inventory tag to the device on your desk and confirm receipt. IT now has custody. Check its condition and record any work needed before marking it ready for reuse. The next person on shift can see what has already been done.",
+        ],
+        [
+          "4. Plan the monitor return",
+          "In Assets, choose who will follow up and when the monitor is due back. It stays assigned to the former employee until IT confirms receipt. If a colleague is taking it instead, record the plan and confirm the transfer when the monitor actually changes hands.",
+        ],
+        [
+          "5. Finish the laptop sale",
+          "A private purchase link lets the former employee buy the laptop while their company account stays disabled. After payment, IT still needs to prepare the device, archive the invoice and confirm handover. Your team handles the actual data wipe and release from device management.",
+        ],
+        [
+          "6. Close the case",
+          "Check the hardware count in Desk. If the dock is ready for reuse but the monitor is in transit and the laptop is awaiting handover, only one of three items is complete. Follow the links to the outstanding devices in Assets and check the remaining tasks before closing the case.",
+        ],
       ],
-      decision: 'How to evaluate the flow', decisionText: 'Use a test person and a test device. Check deactivation, temporary suspension, an already open case and an unavailable data source. Then verify both access rights and outstanding hardware tasks.',
-      next: 'Walk through the Desk example',
+      decision: "Test a mistaken suspension too",
+      decisionText:
+        "Run the example with a test account and reactivate it before closing the case. Desk should return the case to review and preserve the work so far. Check with your team which planned actions you need to pause.",
+      next: "View the case in Desk",
     },
   },
   {
-    id: 'analytics', icon: 'crumbs', app: 'crumbs',
+    id: "analytics",
+    icon: "crumbs",
+    app: "crumbs",
     de: {
-      path: '/webanalyse-ohne-cookies/', title: 'Webanalyse ohne Cookies auf OpenCloud | Kebabstack Crumbs',
-      heading: 'Verstehen, was auf deiner Website funktioniert.', label: 'Analytics ohne Cookies',
-      description: 'Crumbs verbindet Webanalyse ohne Cookies mit KI-Quellen, Kampagnen, Scroll-Zielen, Umsatz und Funnels. Für IT-Teams auf OpenCloud, aktuell als Alpha.',
-      intro: 'Welche Quellen bringen Besucher? Wo steigen sie aus? Welche Seiten führen zum nächsten Schritt? Crumbs beantwortet diese Fragen im Kebabstack-Stack, standardmäßig ohne Analytics-Cookies oder dauerhafte Besucherkennungen im Browser.',
+      path: "/webanalyse-ohne-cookies/",
+      title: "Webanalyse ohne Cookies auf Open Cloud | Kebabstack Crumbs",
+      heading: "Wo springen Besucher vor der Anfrage ab?",
+      label: "Analytics ohne Cookies",
+      description:
+        "Lerne an einem Beispiel, wie Crumbs auf Open Cloud Besuche ohne Cookies zählt. Richte einen Funnel ein und prüfe Quellen, Abbrüche und Messgrenzen.",
+      intro:
+        "Eine Produktseite, ein Formular, eine Bestätigung. Im Beispiel von Crumbs sehen schätzungsweise 540 Besucher die Produktseite, 180 öffnen das Formular und 54 senden es ab. Was lässt sich aus diesen Zahlen ableiten?",
       sections: [
-        ['Quellen, Kampagnen und KI-Verweise', 'Crumbs gruppiert erkennbare Quellen und UTM-Kampagnen. Verweise von unterstützten KI-Diensten wie ChatGPT können als eigener Kanal erscheinen, wenn der Browser einen passenden Referrer übermittelt. Das sind verweisende Dienste, keine Erkennung aller KI-Nutzer oder Crawler. Fehlende Verweise werden nicht erfunden.'],
-        ['Vom Seitenaufruf zum Ergebnis', 'Seiten, Scroll-Tiefe und benannte Ereignisse können Ziele bilden. Downloads und externe Links lassen sich automatisch erfassen; eigene Ereignisse und Umsatz benötigen passende Instrumentierung. Funnels zeigen konfigurierte Schritte und Abbrüche, Journeys die beobachteten Wege innerhalb der begrenzten Besuchszuordnung.'],
-        ['Ein Bericht, klare Grenzen', 'Gespeicherte Filter, ein Echtzeitfenster und eine gemeinsame Übersicht berechtigter Websites helfen beim täglichen Blick auf die Zahlen. Umsätze bleiben je Währung getrennt. Im cookielosen Modus sind Besucherzahlen Schätzungen mit täglich wechselnder Zuordnung und erkennen Menschen nicht dauerhaft über Websites, Tage oder Geräte hinweg.'],
-        ['Was ohne Cookies bedeutet', 'Im cookielosen Modus verwendet der Tracker keine Cookies oder Browser-Speicher für Analytics. Er berücksichtigt Do Not Track und Global Privacy Control und minimiert URL- und Referrer-Daten. Deshalb können echte Besuche fehlen, etwa durch Browser-Schutz oder unterdrückte Referrer. Ohne Cookies ist keine pauschale DSGVO-Freigabe: Verarbeitung, Infrastruktur, Rechtsgrundlage und Aufbewahrung bleiben Betreiberentscheidungen.'],
-        ['Optional: Browser nach Einwilligung wiedererkennen', 'Der Cookie-Modus verwendet nach Zustimmung eine websitebezogene Browserkennung für höchstens 90 Tage. Damit kann derselbe Browser über Tage hinweg wiedererkannt werden; Menschen, Gerätewechsel oder Standort werden dadurch nicht identifiziert. Ablehnen und Widerrufen stoppen die Erfassung. Die Installationshilfe enthält einen Auswahl-Dialog und Hinweise zur Einbindung einer bestehenden Consent-Lösung.'],
-        ['SEO, Exporte und bestehende Werkzeuge', 'Eine optionale Search-Console-Verbindung kann Suchleistung nach ausdrücklicher Google-Anmeldung importieren. Ein bereitgestellter Looker-Studio-Connector benötigt Einrichtung durch den Betreiber. API und Exporte unterstützen eigene Berichte. Eine Verbindung zu Google ist nicht automatisch aktiv.'],
-        ['Standort und Netzwerk ohne zusätzlichen Server', 'Mit aktuellen, vom Betreiber geladenen Datensätzen kann der Canister neue Besuche nach Land, Region, Stadt, ASN und Netzbetreiber einordnen — in beiden Erfassungsmodi. Standortdaten sind Schätzungen. Hosting-Netzwerke und Browser-Automatisierung sind Hinweise, kein Beweis für Bots oder Menschen. Abgelaufene oder fehlende Daten bleiben unbekannt; regelmäßige Aktualisierung und Speicherkapazität bleiben Betreiberaufgaben.'],
-        ['Matomo-Historie nachvollziehbar übernehmen', 'Export- und Importwerkzeuge übernehmen unterstützte tägliche Aggregatberichte mit ursprünglicher Zeitzone und verfügbaren Kennzahlen. Die Historie bleibt getrennt vom nativen Traffic; fehlende Rohbesuche werden nicht rekonstruiert und Besucher nicht werkzeugübergreifend zusammengezählt. Vor der Umstellung Quellsummen und Aufbewahrungsgrenzen prüfen.'],
-        ['Werte direkt im Bericht prüfen', 'Der Verlauf zeigt beim Zeigen oder Tippen Datum, Wert und gegebenenfalls den Vergleichswert. Tastatur und Datentabelle bleiben verfügbar. Aufschlüsselungen zeigen zehn Zeilen und lassen sich für weitere Ergebnisse scrollen; die Anzeigegrenze verändert keine Berichtssummen.'],
-        ['Plausible oder Matomo ersetzen?', 'Crumbs ist eine Alpha mit einem wachsenden Analytics-Umfang, keine nachgewiesene Vollalternative zu allen Funktionen von Plausible oder Matomo. Native Bot-Filter und optionaler Node-Collector haben unterschiedliche Möglichkeiten. Aufbewahrung hat Speicher- und Abfragegrenzen. Prüfe wichtige Berichte, Traffic-Volumen und Datenqualität in einem Pilot, bevor du ein bestehendes Werkzeug abschaltest.'],
+        [
+          "Drei Schritte messbar machen",
+          "Lege in Crumbs einen Funnel an. Beginne mit dem Aufruf der Produktseite. Erfasse das Öffnen des Formulars als eigenes Ereignis und melde den dritten Schritt erst, wenn der Server die Anfrage bestätigt hat. Ein Klick auf «Senden» kann auch bei einem ungültigen Formular vorkommen.",
+        ],
+        [
+          "Den richtigen Ausgangswert wählen",
+          "Crumbs zählt pro Stufe die geschätzten Besucher, die die Schritte in dieser Reihenfolge innerhalb einer Sitzung erreichen. Im fiktiven Beispiel sind 54 von 540 am Ziel, also 10 %. Ab dem geöffneten Formular sind es 54 von 180, also 30 %. Die beiden Quoten beantworten unterschiedliche Fragen.",
+        ],
+        [
+          "Besuche von Personen unterscheiden",
+          "Nach 30 Minuten ohne Seitenaufruf oder eigenes Ereignis endet ein Besuch. Um Mitternacht UTC beginnt ebenfalls ein neuer. Ohne Cookies wechselt die Kennung pro Website täglich. Kommt jemand am nächsten Tag zurück, kann dieselbe Person ein zweites Mal in der Schätzung auftauchen.",
+        ],
+        [
+          "Die Herkunft prüfen",
+          "Kennzeichne Kampagnenlinks mit UTM-Parametern. Crumbs ordnet die Quelle anhand des ersten Ereignisses eines Besuchs zu. Ein Verweis von ChatGPT lässt sich erkennen, wenn der Browser die Herkunft mitsendet. Fehlt diese Angabe, lässt sich der Einfluss eines KI-Dienstes daraus nicht ablesen.",
+        ],
+        [
+          "Den Erfassungsmodus wählen",
+          "Standardmässig nutzt der Tracker weder Cookies noch Browserspeicher. Er beachtet Do Not Track und Global Privacy Control. Optional kann er mit ausdrücklicher Einwilligung denselben Browser auf einer Website bis zu 90 Tage wiedererkennen. Auch dann kann ein Wechsel des Geräts die Messung unterbrechen.",
+        ],
+        [
+          "Den Datenweg auf Open Cloud prüfen",
+          "Der Canister kann Ereignisse direkt empfangen. Er verarbeitet dabei IP-Adresse und Browserangaben, speichert die Rohwerte aber nicht in den Analysedaten. Prüfe auch die Protokolle deiner Infrastruktur. Wenn du den optionalen Node-Collector einsetzt, kommt eine lokale SQLite-Warteschlange dazu.",
+        ],
       ],
-      decision: 'Ein sinnvoller erster Pilot', decisionText: 'Eine Website verbinden, eine konkrete Frage auswählen und ein Ziel definieren. Prüfe reale Seitenaufrufe und Referrer sowie ein eigenes Ereignis. Vergleiche die Definitionen von Besuchen und Besuchern, bevor du Zahlen verschiedener Analytics-Werkzeuge gegeneinander hältst.',
-      next: 'Das Crumbs-Beispiel ansehen',
+      decision: "Vor dem Wechsel von Matomo oder Plausible",
+      decisionText:
+        "Teste die Alpha mit einem vollständigen Durchlauf, einem Abbruch und einem Formularfehler. Vergleiche danach die Definitionen und Zeitzonen beider Berichte. Importierte Tageswerte aus Matomo bleiben separat. Aus ihnen kannst du im Nachhinein keinen Funnel berechnen.",
+      next: "Beispielzahlen in Crumbs ansehen",
     },
     en: {
-      path: '/en/cookieless-analytics/', title: 'Cookieless web analytics on OpenCloud | Kebabstack Crumbs',
-      heading: 'Understand what works on your website.', label: 'Cookieless analytics',
-      description: 'Crumbs connects cookieless analytics with AI referrals, campaigns, scroll goals, revenue and funnels. Built for IT teams on OpenCloud, currently in alpha.',
-      intro: 'Which sources bring visitors? Where do they leave? Which pages lead to the next step? Crumbs helps answer these questions within Kebabstack, without analytics cookies or persistent visitor identifiers in the browser.',
+      path: "/en/cookieless-analytics/",
+      title: "Cookieless web analytics on Open Cloud | Kebabstack Crumbs",
+      heading: "Where do visitors drop off?",
+      label: "Cookieless analytics",
+      description:
+        "See how Crumbs counts visits without cookies on Open Cloud. Set up a three-step funnel, check traffic sources and learn where the estimates have limits.",
+      intro:
+        "A product page, a form and a confirmation. In the Crumbs example, an estimated 540 visitors see the product page, 180 open the form and 54 submit it. What can those numbers tell you?",
       sections: [
-        ['Sources, campaigns and AI referrals', 'Crumbs groups recognized sources and UTM campaigns. Referrals from supported AI services such as ChatGPT can appear as a channel when the browser supplies a matching referrer. These are referring services, not detection of all AI users or crawlers. Missing referrals are not invented.'],
-        ['From a pageview to an outcome', 'Pages, scroll depth and named events can become goals. Downloads and outbound links can be collected automatically; custom events and revenue need suitable instrumentation. Funnels show configured steps and drop-off, while journeys show observed paths within the limited visit association.'],
-        ['One report, explicit boundaries', 'Saved filters, a realtime window and a combined view of permitted websites help with daily reporting. Revenue stays separate by currency. In cookieless mode, visitor counts are estimates with daily rotation, not persistent identification of people across websites, days or devices.'],
-        ['What cookieless means', 'In cookieless mode, the tracker uses no cookies or browser storage for analytics. It respects Do Not Track and Global Privacy Control and minimizes URL and referrer data. Real visits can therefore be missing, for example because of browser protection or suppressed referrers. Cookieless does not mean automatic GDPR approval: processing, infrastructure, legal basis and retention remain operator decisions.'],
-        ['Optional: recognize browsers after consent', 'Cookie mode uses a site-specific browser identifier for at most 90 days after acceptance. It can recognize the same browser across days; it does not identify people, device changes or location. Rejection and withdrawal stop collection. Installation guidance includes a choice panel and integration with an existing consent solution.'],
-        ['SEO, exports and existing tools', 'An optional Search Console connection can import search performance after an explicit Google sign-in. The supplied Looker Studio connector requires operator setup. An API and exports support custom reports. A Google connection is not enabled automatically.'],
-        ['Location and network data without another server', 'With current operator-loaded datasets, the canister can classify new visits by country, region, city, ASN and network operator in both collection modes. Location is an estimate. Hosting networks and browser automation are signals, not proof of bots or humans. Expired or missing data stays unknown; regular refreshes and storage capacity remain operator responsibilities.'],
-        ['Preserve Matomo history with its context', 'Export and import tools retain supported daily aggregate reports with the original timezone and available metrics. History stays separate from native traffic: missing raw visits are not reconstructed and visitors are not deduplicated across tools. Check source totals and retention limits before switching.'],
-        ['Inspect values directly in reports', 'Point at or tap the trend chart for the date, exact value and available comparison value. Keyboard controls and a data table remain available. Breakdowns show ten rows before scrolling to more results; this display limit does not change report totals.'],
-        ['Replacing Plausible or Matomo?', 'Crumbs is an alpha with growing analytics coverage, not a demonstrated complete alternative to every Plausible or Matomo feature. Native bot filtering and the optional Node collector have different capabilities. Retention has storage and query limits. Evaluate required reports, traffic volume and data quality before retiring an existing tool.'],
+        [
+          "Measure three steps",
+          "Create a funnel in Crumbs. Start with a pageview on the product page. Send a custom event when the form opens and record the final step only once the server confirms the enquiry. A click on the submit button can happen even when a required field is empty.",
+        ],
+        [
+          "Pick the right starting point",
+          "Each stage counts estimated visitors who reached that step in order within a single session. In this fictional example, 54 of 540 visitors completed the whole sequence, or 10%. Starting with the 180 who opened the form gives you 30%. The two rates answer different questions.",
+        ],
+        [
+          "Distinguish visits from people",
+          "A visit ends after 30 minutes without a pageview or custom event. Visits also split at midnight UTC. In cookieless mode, the identifier for each site changes daily. Someone who comes back the next day can count twice in your visitor estimate.",
+        ],
+        [
+          "Check where visits started",
+          "Tag campaign links with UTM parameters. Crumbs attributes a visit to the source recorded on its first event. A ChatGPT referral can show up when the browser sends the referring site. Without that information, the report cannot tell you how much traffic an AI service influenced.",
+        ],
+        [
+          "Choose a collection mode",
+          "By default, the tracker uses no cookies or browser storage. It respects Do Not Track and Global Privacy Control. With explicit consent, an optional cookie can recognise the same browser on one site for up to 90 days. Switching devices can still break that link.",
+        ],
+        [
+          "Trace the data on Open Cloud",
+          "The canister can receive events directly. It processes the IP address and browser details without storing the raw values in analytics records. Review infrastructure logs separately. If you use the optional Node collector, include its local SQLite delivery queue in your review.",
+        ],
       ],
-      decision: 'A useful first pilot', decisionText: 'Connect one website, choose a concrete question and define one goal. Verify real pageviews and referrers plus a custom event. Compare how visits and visitors are defined before comparing numbers between analytics tools.',
-      next: 'Explore the Crumbs example',
+      decision: "Before switching from Matomo or Plausible",
+      decisionText:
+        "Test the alpha with a successful submission, an abandoned form and a validation error. Compare metric definitions and time zones across both reports. Imported daily Matomo figures stay separate. They cannot reconstruct the steps of a past visit for a funnel.",
+      next: "See the numbers in Crumbs",
     },
   },
 ];

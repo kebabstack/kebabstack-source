@@ -22,9 +22,9 @@ if have node; then
 else fail "node missing" "install Node.js 22.22.2 or newer — https://nodejs.org"; fi
 have icp      && pass "icp $(icp --version 2>/dev/null | awk '{print $NF}')"           || fail "icp CLI missing"  "npm install -g @icp-sdk/icp-cli @icp-sdk/ic-wasm"
 have ic-wasm  && pass "ic-wasm"                                                        || fail "ic-wasm missing"  "npm install -g @icp-sdk/ic-wasm   (the Motoko and asset recipes need it)"
-if [ -x "$repo_dir/node_modules/.bin/mops" ] && [ "$("$repo_dir/node_modules/.bin/mops" --version 2>/dev/null | awk '/^CLI / {print $2; exit}')" = "3.2.0" ]; then
-  pass "mops 3.2.0 (pinned)"
-else fail "pinned mops 3.2.0 missing" "run npm ci at the repo root"; fi
+if [ -x "$repo_dir/node_modules/.bin/mops" ] && [ "$("$repo_dir/node_modules/.bin/mops" --version 2>/dev/null | awk '/^CLI / {print $2; exit}')" = "3.8.2" ]; then
+  pass "mops 3.8.2 (pinned)"
+else fail "pinned mops 3.8.2 missing" "run npm ci at the repo root"; fi
 if have python3 && python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3,11) else 1)'; then
   pass "$(python3 --version)"
 else fail "Python 3.11 or newer required" "install from https://python.org"; fi

@@ -1,27 +1,57 @@
 # Content evidence and maintenance
 
-Reviewed against the shared suite source `4faa5e5` on 2026-09-22 for website
-0.3.2. These are **illustrated workflows from implemented alpha capabilities**,
-not production screenshots, customer stories, benchmarks or measured savings.
-The sanitized MIT source is publicly available; Marketplace distribution remains upcoming.
+## Website 0.7.1 · 14 December 2026
 
-## Suite overview
+The local walkthrough uses the sample Hub in `hub/test/preview-fixture.js`.
+Its command, prerequisites and optional terminal checks follow `START_HERE.md`.
+The Cloud Engine checklist is for a separate pilot with a real backend.
 
-The hero is a simplified navigation map, not a live dashboard. Hub's shared
-people, sign-in and permissions correspond to `docs/APP-PERMISSIONS.md` and
-`sdk/README.md`. The eight app links following Hub lead to their examples below; the extension
-link leads to the implemented SDK explanation. It does not claim that every app
-exchanges every data type or that a new app is installed. Planned Phone remains
-in the labelled app explorer, not among the implemented hero links. The detailed
-Desk offboarding case appears only in its own app section.
+The German and English relaunch uses the public
+[Kebabstack source from 14 December](https://github.com/kebabstack/kebabstack-source/tree/b508ae0dd0514184838e6cb78bed04876a305094).
+The app evidence below refers to that revision. The first source review for
+website 0.3.2 used `4faa5e5` on 22 September 2026. Dated notes preserve earlier
+behaviour, including superseded layouts and analytics configurations.
+
+### Suite and platform
+
+The nine illustrated apps follow their independent changelogs. Hub 0.50.0,
+Desk 0.42.1, Doku 0.2.1 (`knowledge/`), Assets 0.31.2, Trust 0.12.2,
+Contracts 0.21.2, Forms 0.9.2, Watch 0.12.2 and Crumbs 0.13.1 are alpha
+software. The planned Phone companion is excluded from that count. Kebabstack is an independent
+project. Its documented setup starts from the MIT source in a terminal. The
+Operations demonstration uses local examples from five apps and has no live
+Hub session.
+
+| Question | Evidence in the public source | Editorial boundary |
+| --- | --- | --- |
+| What runs on Open Cloud? | `README.md`, `docs/INSTALL.md`, `docs/POSITIONING.md`, `sdk/README.md` | Explain the Cloud Engine and ICP canisters. Count infrastructure, services and operator time separately from licence fees. Avoid promises about savings, location or confidentiality. |
+| Can staff sign in with OpenTeam? | `docs/OPENTEAM.md`, `hub/CHANGELOG.md`, `docs/APP-PERMISSIONS.md` | An owner enables sign-in. Each person links an existing Hub account once. Directory import is a separate option. Hub still decides app roles. |
+| How does a message become a ticket? | `desk/README.md`, `desk/INSTALL.md`, `desk/CHANGELOG.md` | One configured Open Messaging channel accepts internal support requests through a sponsored agent. Public replies can appear in the original thread. |
+| Which notices go to a private conversation? | `docs/INSTALL.md` under Open Messaging direct notifications, Hub 0.50.0 and Desk 0.42.1 release notes | The owner pairs Desk and enables delivery for new personal notifications. The bot checks the recipient. Individual preferences apply. Support threads and private notices have different audiences. |
+| What does checking a pilot step do? | `src/build.mjs`, `src/content.mjs`, `docs/INSTALL.md`, `docs/OPERATIONS.md` | The checklist and Markdown download help plan an evaluation. The website never provisions a Cloud Engine or installs an app. |
+
+### Decision guides
+
+- The permissions trial uses two accounts without global admin privileges.
+  `docs/APP-PERMISSIONS.md` documents the 30-second refresh and rejection
+  of directory data aged 60 seconds. Upstream changes must reach Hub first.
+  `kitchen/README.md` and `vault/README.md` describe separate snapshots.
+- The offboarding example follows `docs/LIFECYCLE.md` and
+  `docs/HARDWARE-OFFBOARDING.md`. An open case can return to review after
+  reactivation. Payment, preparation and physical handover remain distinct.
+- The Crumbs guide uses `crumbs/METRICS.md` and `crumbs/PRIVACY.md`. Its
+  two conversion rates use different starting steps from the same example.
+  54 of 540 is 10%, while 54 of 180 is 30%. Both are based on ordered
+  visitor estimates within a session. Imported Matomo daily totals cannot
+  reconstruct those sessions.
 
 ## The example contract
 
 `src/scenarios.mjs` renders the same cases in German and English. Names are
 explicit example names; domains use reserved `example.com` / `.net` names.
 There are no employee records, customer contacts, device serials, access tokens,
-operational records, or private report requests in the public artifact. The
-optional public collection endpoint is supplied at deployment time.
+operational records, or private report requests in the public artifact.
+Crumbs examples are independent of website analytics.
 
 The scenes are simplified editorial compositions in the shared design language,
 not pixel-exact replicas of every application screen. Demo controls change only
@@ -71,11 +101,13 @@ and `design/logos/registry.json`. No independent palette or logo variants.
 Product diagrams have readable text at 320 CSS px, labelled statuses, real links
 for navigation and buttons only for working local demo interactions.
 
-Appearance preference is stored locally under `kebabstack-appearance`; it carries
-no user identifier and is never sent. Website 0.5.11 removes collection, event
-hooks and the analytics configuration reader. Product examples remain synthetic;
-hosting infrastructure may process technical access logs.
+The original illustration in `public/stack.webp` comes from `art/stack.py`.
+Blender reads the suite geometry from `design/brand/registry.json`. Product tabs
+continue to use `design/logos/registry.json`. The rendered stack is illustrative
+and implies no specific hardware, network topology or benchmark.
 
+The public build stores the visitor’s appearance choice in the browser.
+It includes no analytics tracker. Hosting access logs are separate.
 
 Platform sources consulted for the existing deployment and rechecked where used:
 
@@ -84,8 +116,8 @@ Platform sources consulted for the existing deployment and rechecked where used:
 - https://skills.internetcomputer.org/.well-known/skills/cloud-engine-canisters/SKILL.md
 - https://opencloud.org/
 
-Before public source/Marketplace launch, add the actual publisher's required
-contact/notices. Do not invent an operator entity or link to an unreleased repo.
+Keep public links aligned with the released repository. Preserve the
+operator’s no-contact policy across both languages and downloads.
 
 ## Crumbs 0.6.0 evidence (website 0.4.0)
 
@@ -138,14 +170,11 @@ illustrate different core apps, not one combined database or one atomic upgrade.
 All copy is rendered as static HTML in both languages, including the disclosure.
 No new tracking, external media, integration or application behavior is added.
 
-## Email contact (website 0.5.4)
+## Public contact policy (website 0.6.1)
 
-The operator selected `hello@kebabstack.dev` as the public contact address. Three
-ordinary mail links cover desktop navigation, mobile navigation and the footer
-on the eight bilingual pages. A link opens the visitor’s configured email app;
-it does not claim to send a message or display a delivery confirmation.
-Forwarding and its private destination are configured outside the website.
-No form, third-party widget, address capture or new analytics event is added.
+The operator has paused public contact options on both language versions.
+The shared page template omits the former navigation and footer links.
+The public changelog retains the history without listing the address.
 
 ## Hub Operations spotlight (website 0.5.5)
 

@@ -99,6 +99,20 @@ test("connect → whoami → curated + generic tools act as the person through h
   r = await client.callTool({ name: "kebab_tickets", arguments: { view: "unassigned" } });
   assert.equal(calls.filter((c) => c[0] === "hub.ticket").length, ticketsBefore, "one app session per app");
   assert.equal(calls.find((c) => c[0] === "desk.listTickets")[1].view, "unassigned");
+  // Verify the advertised schema and actual validation across the SDK/Zod boundary.
+  const fieldsSchema = tools.find(t => t.name === "kebab_new_request").inputSchema.properties.fields;
+  assert.equal(fieldsSchema.additionalProperties.type, "string");
+  const callsBeforeInvalid = calls.length;
+  r = await client.callTool({ name: "kebab_new_request", arguments: {
+    requestType: "something is broken", subject: "Printer", fields: { where: 42 }
+  } });
+  assert.equal(r.isError, true);
+  assert.equal(calls.length, callsBeforeInvalid, "non-text fields must be rejected locally");
+  r = await client.callTool({ name: "kebab_query", arguments: {
+    app: "desk", method: "myTickets", args: Array(65).fill("x")
+  } });
+  assert.equal(r.isError, true);
+  assert.equal(calls.length, callsBeforeInvalid, "oversized args must be rejected locally");
   // curated write: file a request — type resolved by name, fields as tuples, the person's session first
   r = await client.callTool({ name: "kebab_new_request", arguments: { requestType: "something is broken", subject: "Printer", body: "jams", fields: { where: "Office" } } });
   assert.equal(r.isError, undefined, textOf(r)); assert.equal(jsonOf(r).key, "DSK-43");

@@ -1,5 +1,60 @@
 # Website — validation
 
+## 0.7.1 · 14 December 2026
+
+The public build offers the sample Hub before operator setup. The two
+homepages and both pilot downloads link to the first-run guide. The
+reviewed source revision is `b508ae0`. The source distribution retains
+the no-tracking policy and excludes host-specific analytics configuration.
+
+- Built eight localized pages and passed all 16 website tests, including
+  sample commands, clipboard denial, local checklist state and the absence
+  of analytics scripts, contact links and forms.
+- Scrolled both homepages in Chrome at 1280 × 800, 800 × 820, 390 × 844,
+  640 × 320 and 320 × 568. The header remained visible at the middle and
+  bottom and the pages fit their viewport widths. The two guide links per
+  homepage were present at every size, including 320 px without JavaScript.
+  Tested the two short and medium dark layouts, app selection, mobile menu
+  dismissal and pilot checkboxes with JavaScript enabled.
+- This covers the locally generated public edition. No live deployment,
+  real customer records, native screen readers or touch devices were tested.
+
+## 0.7.0 · 14 December 2026
+
+Brand & Product System 1.3.0, independent public website. The task for an
+unauthenticated visitor is to trace an example request from Desk to a Cloud
+Engine, evaluate alpha status and open the install guide. The previous landing
+page relied on an app directory and separate technology section. No timed
+user study, conversion data or production-readiness assessment is implied.
+
+| Gate | Result and scope |
+|---|---|
+| Primary task, help and publication evidence | Pass. Both languages expose the app tour, source revision, documented gaps, SDK, pilot steps, printable Markdown and six translated guides. Fifteen external destinations returned 200. |
+| Permissions, data and freshness | Public synthetic examples, no authenticated actions or company data. Source checked against public revision 63b873c and Open Cloud help. Server roles, canister upgrades, record permissions and operations are outside this static site. |
+| Entry, feedback and errors | Direct module links, language alternates, keyboard tab selection, menu Escape and native no-script menu covered. Copy success and permission denial, reversible pilot ticks and no client-side checklist storage covered. No backend writes, automation, edits or live alerts. |
+| Identity and hierarchy | Brand, runtime and 13 design tests passed. VISUAL-03 exception for the short marketing headline and section headings gives a clear reading order alongside the Blender illustration. Canonical header logo and application paths preserved. |
+| Layout and navigation | 40 Chrome runs using eight paths at 1440×900, 390×844, 844×360, 320×568 (no JS) and 1280×800 (dark). Actual scrolling with fixed visual position of global navigation per NAVIGATION-06. Additional reduced-motion app deep link checks at 14 widths per language. Manual review of desktop, short, dark and mobile captures. Native screen reader, hardware touch and OS text zoom untested. |
+| Public distribution | The export omits host-specific integration and tracker settings. Run `npm test` to verify the no-tracking policy, guide links, contact-free downloads and package contents. |
+
+These measurements refer to the original relaunch. Hosted releases can have
+different analytics settings. The public source includes only the illustration
+and site interactions needed to evaluate the product.
+
+To reproduce the illustration from this directory, use Blender 5.3 with
+`blender -b -t 6 -P art/stack.py -- "$PWD/public/stack.webp" 1440 40`. The
+social renderer requires a PNG source. On macOS run
+`sips -s format png -Z 640 public/stack.webp --out src/stack-social.png`
+before rebuilding. The PNG source stays outside the website export.
+
+## 0.6.1 · 14 December 2026
+
+Both homepages and all six guides passed keyboard and scroll checks in Chrome at
+1360 × 820, 390 × 844, 844 × 360 and 320 × 568. The smallest viewport ran with
+JavaScript disabled. Each narrow menu retained all four section links.
+The header stayed visible on scroll. No page had horizontal overflow, an email
+link, phone link, contact form or contact label. A package test also covers the
+downloadable files, including the release notes.
+
 ## 0.6.0 · 18 November 2026
 
 **Task.** A visitor chooses a product workflow or evaluates a deployment in German or English. The homepage now puts its primary action next to an application directory. The original mobile header depended on JavaScript to expose the navigation toggle.

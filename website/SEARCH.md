@@ -1,10 +1,18 @@
-# Search visibility — website 0.5.0
+# Search visibility — website 0.7.1
 
-The German and English homepages link to three substantive decision guides:
-sovereign IT on OpenCloud, connected IT offboarding and cookieless web analytics.
-These are search-intent hypotheses for small IT teams, not measured search-volume
-or ranking claims. Each guide answers a different question with implemented
-behavior and actual boundaries; avoid generating thin keyword variants.
+The German and English homepages introduce Kebabstack to small IT teams and
+ICP developers exploring Open Cloud. Both still link to three practical guides.
+Each pair retains the existing translated paths and has its own search title
+and description.
+
+| Reader question | German | English |
+| --- | --- | --- |
+| Who controls roles, upgrades and recovery? | `/souveraene-it/` | `/en/sovereign-it/` |
+| How does IT account for equipment after a departure? | `/it-offboarding/` | `/en/it-offboarding/` |
+| Where do visitors abandon a form? | `/webanalyse-ohne-cookies/` | `/en/cookieless-analytics/` |
+
+These questions guide editorial decisions. Search volume and ranking remain
+unmeasured.
 
 ## Implemented
 
@@ -16,8 +24,8 @@ behavior and actual boundaries; avoid generating thin keyword variants.
   `User-agent: * / Allow: /` policy. Googlebot, Bingbot, OAI-SearchBot and
   Claude-SearchBot are not blocked. No JS execution is needed to read the content.
 - Strict CSP, no remote fonts, responsive pages and a real noindex 404.
-- Existing Crumbs site/endpoint retained across all pages. Analytics can observe
-  recognized referrals, but cannot prove that a crawler indexed or cited a page.
+- The public build does not collect page views. Crumbs reports use synthetic
+  data. Verify real search indexing in the search provider’s tools.
 
 Crawler access and model-training permissions are different questions. This
 release preserves the existing allow-all robots policy, including its training
@@ -36,9 +44,9 @@ we do not add a second, potentially drifting copy of the product claims.
 3. Review actual search queries, impressions and useful visits before changing
    positioning. Crumbs' optional Search Console import needs the operator's
    configured Google OAuth client/property and explicit sign-in.
-4. Keep public claims and alpha/Marketplace status current. Add the actual
-   publisher's required contact/legal notices before broader public launch;
-   deployment is not certification of those requirements.
+4. Keep the alpha status and source links current. Check publisher notices and
+   privacy information before release. Preserve the no-contact policy in both
+   languages and downloads. A website release implies no Marketplace listing.
 
 A 200 response and open robots policy demonstrate reachability, not indexing or
 inclusion in an AI answer. No search-account changes or sitemap submission are

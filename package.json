@@ -1,6 +1,6 @@
 {
   "name": "kebabstack-checks",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "Reproducible local checks for the kebab-stack monorepo",
   "engines": {
@@ -9,7 +9,7 @@
   "devDependencies": {
     "@dfinity/pic": "0.23.0",
     "@resvg/resvg-js": "2.6.2",
-    "ic-mops": "3.2.0",
+    "ic-mops": "3.8.2",
     "jsdom": "30.0.1"
   },
   "scripts": {
@@ -30,6 +30,8 @@
     "runtime:check": "node design/runtime/sync.mjs --check && python3 sdk/tools/sync-signin.py --check && python3 sdk/tools/check-sdk.py"
   },
   "overrides": {
-    "smol-toml": "1.7.1"
+    "ic-mops": {
+      "minimatch": "11.0.13"
+    }
   }
 }

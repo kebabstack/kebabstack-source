@@ -12,10 +12,15 @@
         tab.tabIndex = i === index ? 0 : -1;
         panels[i].hidden = i !== index;
       });
-      if (focus) {
-        tabs[index].focus({ preventScroll: true });
-        tabs[index].scrollIntoView?.({ block: "nearest", inline: "nearest" });
-      }
+      // Reveal the active label on narrow screens, including links from a guide.
+      const label = tabs[index];
+      if (focus) label.focus({ preventScroll: true });
+      const box = label.getBoundingClientRect(),
+        rail = nav.getBoundingClientRect();
+      if (box.left < rail.left) nav.scrollLeft += box.left - rail.left;
+      if (box.right > rail.right) nav.scrollLeft += box.right - rail.right;
+      if (focus)
+        label.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     };
     nav.setAttribute("role", "tablist");
     tabs.forEach((tab, index) => {
@@ -92,9 +97,11 @@
     document.addEventListener("click", (event) => {
       if (!disclosure.contains(event.target)) disclosure.open = false;
     });
-    window.matchMedia("(min-width: 1121px)").addEventListener("change", (event) => {
-      if (event.matches) disclosure.open = false;
-    });
+    window
+      .matchMedia("(min-width: 1121px)")
+      .addEventListener("change", (event) => {
+        if (event.matches) disclosure.open = false;
+      });
   }
   // Scenes are a local, editorial walkthrough. These controls never call an app.
   document.querySelectorAll("[data-scenario]").forEach((scenario) => {
@@ -144,4 +151,43 @@
         link.hash = location.hash;
       });
     });
+})();
+
+// Keep the checklist on this page only. Nothing is sent or persisted.
+(() => {
+  const de = document.documentElement.lang === "de";
+  const progress = document.querySelector("[data-progress]");
+  if (progress) {
+    const checks = [...document.querySelectorAll(".pilot-steps input")];
+    const render = () => {
+      const n = checks.filter((box) => box.checked).length;
+      progress.textContent = de
+        ? `${n} von ${checks.length} erledigt`
+        : `${n} of ${checks.length} done`;
+    };
+    checks.forEach((box) => box.addEventListener("change", render));
+    window.addEventListener("pageshow", render);
+    render();
+  }
+  const copy = document.querySelector("[data-copy]");
+  if (copy && navigator.clipboard?.writeText) {
+    copy.hidden = false;
+    const feedback = document.querySelector(".copy-message");
+    copy.addEventListener("click", async () => {
+      const code = document.getElementById("clone");
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        feedback.textContent = de ? "Befehle kopiert" : "Commands copied";
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        feedback.textContent = de
+          ? "Befehl markiert. Mit ⌘C oder Strg+C kopieren."
+          : "Selected. Use ⌘C or Ctrl+C to copy.";
+      }
+    });
+  }
 })();

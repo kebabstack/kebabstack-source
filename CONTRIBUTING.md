@@ -22,6 +22,15 @@ install script; review dependency changes before updating the lock. Node must be
 22.22.2 or a newer supported release compatible with these dependencies.
 `npm run check` reads the deployment placeholders from the git index, so a working clone that keeps live canister ids in its tracked frontends (never commit them) still passes; the metadata checks run against the working tree.
 
+The Falcon regression needs [PocketIC 15.0.0](https://github.com/dfinity/pocketic/releases/tag/15.0.0)
+for HTTP PATCH. The project’s Mops downloads it to its local cache on first use.
+On Apple Silicon, Mops replaces an old Intel build and the test verifies the
+native executable’s SHA-256 before launch. Run `npm ci` to pick up the pinned
+Mops update. After building Hub, Desk and Assets, run `node --test tests/falcon.test.mjs`
+to check just this workflow. For an offline run, set `FALCON_POCKET_IC_BIN` to
+the absolute path of a trusted PocketIC 15.0.0 executable. This bypasses both
+the Mops download and the Apple Silicon checksum check.
+
 `npm run check` also runs `npm ci --ignore-scripts` in `knowledge/`, `bug/`,
 `crumbs/collector/`, `website/` and `kebab-mcp/` using their own locks.
 The assistant server’s `package.json` version, `VERSION` in

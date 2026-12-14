@@ -5,7 +5,9 @@ your Hub menu. The Node connector runs locally over **stdio**; it is not a
 cloud-hosted MCP URL. Hub and app backends continue to enforce company,
 project and record access. The alpha source is MIT licensed.
 
-**Start here:** [Installation and client configuration](INSTALL.md).
+**Start here** · [Installation and client configuration](INSTALL.md).
+For version 0.4.2, run `npm ci` in the connector folder after updating and restart
+your MCP client to pick up the updated dependencies. Your connection stays in place.
 The same practical guide is available in your Hub profile menu → **Setup guide**
 (and at `/assistant-guide.html`). Requires Node.js **22.22.2 or newer**.
 There is no published `kebab-mcp` npm package; install from this repository.

@@ -1,6 +1,6 @@
 {
   "name": "kebab-mcp",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "kebab-stack for your AI assistant: an MCP server that signs into your company's apps as you (via the hub) and lets the assistant read and act with your rights",
   "license": "MIT",
   "type": "module",
@@ -25,6 +25,6 @@
     "@dfinity/candid": "^2.4.1",
     "@dfinity/principal": "^2.4.1",
     "@modelcontextprotocol/sdk": "^1.31.0",
-    "zod": "^3.25.0"
+    "zod": "^4.6.7"
   }
 }

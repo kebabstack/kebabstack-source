@@ -35,11 +35,14 @@ for (const lang of ["de", "en"]) {
     const nativeMenu = d.querySelector(".site-menu");
     nativeMenu.querySelector("summary").click();
     assert.equal(nativeMenu.open, true, "mobile navigation works before enhancement");
-    assert.equal(nativeMenu.querySelectorAll("nav a").length, 5);
-    const mapDestinations = [...d.querySelectorAll(".hero-stack a")].map(a => a.hash);
+    assert.deepEqual(
+      [...nativeMenu.querySelectorAll("nav a")].map(link => link.hash),
+      ["#stack", "#engine", "#build", "#start", "#guides"],
+    );
+    const mapDestinations = [...d.querySelectorAll(".app-tabs a")].map(a => a.hash);
     assert.deepEqual(new Set(mapDestinations), new Set([
-      ...[...d.querySelectorAll(".module-panel:not(#app-phone)")].map(p => "#" + p.id),
-      "#operations", "#build",
+      ...[...d.querySelectorAll(".module-panel")].map(p => "#" + p.id),
+
     ]));
     const ids = [...d.querySelectorAll("[id]")].map((e) => e.id);
     assert.equal(new Set(ids).size, ids.length, "unique anchor/control ids");
@@ -48,7 +51,21 @@ for (const lang of ["de", "en"]) {
       `https://kebabstack.dev/${lang === "en" ? "en/" : ""}`,
     );
     assert.match(d.querySelector(".roadmap").textContent, /Alpha/);
-    assert.match(d.querySelector(".roadmap").textContent, /Coming soon/);
+    assert.match(d.querySelector(".roadmap").textContent, /Phone/);
+    assert.doesNotMatch(d.body.textContent, /coming soon|opencloud marketplace/i);
+    assert.equal(d.querySelectorAll(".pilot-steps input[type=checkbox]").length, 3);
+    assert.equal(d.querySelector(".diagram img").getAttribute("src"), "/stack.webp");
+    assert.deepEqual([...d.querySelectorAll(".diagram a")].map(a => a.hash), ["#stack", "#app-hub", "#engine"]);
+    assert.match(d.querySelector("#app-hub").textContent, /OpenTeam/);
+    assert.match(d.querySelector("#app-desk").textContent, /Open Messaging/);
+    assert.ok(d.querySelector("#start a[href$='/docs/INSTALL.md']"));
+    assert.ok(d.querySelector("#start a[href$='/START_HERE.md']"));
+    assert.match(d.querySelector("#start #clone").textContent, /npm start$/);
+    assert.match(d.querySelector("#faq").textContent, /npm start/);
+    const pilotText = await readFile(path.join(dist, `pilot-${lang}.md`), "utf8");
+    assert.ok(pilotText.includes(d.querySelector("#clone").textContent));
+    assert.match(pilotText, /START_HERE\.md/);
+    assert.ok(d.querySelector("#build a[href$='/sdk/README.md']"));
     assert.match(
       d.querySelector("#app-phone .alpha-label").textContent,
       /GEPLANT|PLANNED/,
@@ -162,8 +179,23 @@ test("public package contains only intended website files, preserves MIT and dec
     }
     return result;
   };
+  const files = (await walk(dist)).sort();
+  for (const file of files.filter(name => /\.(html|txt|md|js|xml)$/.test(name))) {
+    const text = await readFile(path.join(dist, file), "utf8");
+    assert.doesNotMatch(text, /(?:mailto|tel|sms):|[\w.+-]+@kebabstack\.dev\b/i, file);
+    if (file.endsWith(".html")) {
+      const { window } = new JSDOM(text);
+      const doc = window.document;
+      assert.equal(doc.querySelector("form, input[type=email]"), null, file);
+      for (const link of doc.querySelectorAll("a[href]")) {
+        assert.doesNotMatch(link.getAttribute("href"), /^(?:mailto|tel|sms):/i, file);
+        assert.doesNotMatch(link.textContent.trim(), /^(contact|kontakt)$/i, file);
+      }
+      window.close();
+    }
+  }
   assert.deepEqual(
-    (await walk(dist)).sort(),
+    files,
     [
       ".well-known/ic-domains", ".htaccess",
       "404.html",
@@ -181,6 +213,7 @@ test("public package contains only intended website files, preserves MIT and dec
       "sitemap.xml",
       "social.png",
       ...guides.flatMap(g => ["de", "en"].map(l => g[l].path.slice(1) + "index.html")),
+      "stack.webp",
       "styles.css",
       "tokens.css",
       "theme.css",
@@ -378,3 +411,48 @@ test('every guide is crawlable, translated, linked and readable without JavaScri
   assert.equal(png.readUInt32BE(16),1200); assert.equal(png.readUInt32BE(20),630);
   sitemap.window.close();
 });
+
+
+test("the public source excludes tracking on homepages, guides and errors", async () => {
+  for (const file of await readdir(dist, { recursive: true })) {
+    if (!file.endsWith(".html")) continue;
+    const html = await readFile(path.join(dist, file), "utf8");
+    assert.doesNotMatch(html, /analytics\.js|data-analytics-optout|_paq\b|matomo\.js/i, file);
+  }
+  for (const file of [".htaccess", "_headers"]) {
+    const policy = await readFile(path.join(dist, file), "utf8");
+    assert.match(policy, /connect-src 'none'/, file);
+    assert.match(policy, /script-src 'self';/, file);
+  }
+});
+
+for (const lang of ["de", "en"]) {
+  test(`${lang}: the pilot stays local and the clone button handles clipboard denial`, async () => {
+    const dom = await load(lang);
+    const w = dom.window, d = w.document;
+    const copied = [];
+    w.navigator.clipboard = {
+      writeText: async (value) => copied.push(value),
+    };
+    w.eval(script);
+    const steps = d.querySelectorAll(".pilot-steps input");
+    const status = d.querySelector("[data-progress]");
+    assert.match(status.textContent, /^0 /);
+    steps[1].click();
+    assert.match(status.textContent, /^1 /);
+    steps[1].click();
+    assert.match(status.textContent, /^0 /);
+    assert.equal(w.localStorage.length, 0);
+    const copy = d.querySelector("[data-copy]");
+    assert.equal(copy.hidden, false);
+    copy.click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(copied, ["git clone https://github.com/kebabstack/kebabstack-source.git\ncd kebabstack-source\nnpm start"]);
+    assert.match(d.querySelector(".copy-message").textContent, /kopiert|copied/);
+    w.navigator.clipboard.writeText = async () => { throw new Error("Blocked"); };
+    copy.click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(w.getSelection().toString(), copied[0]);
+    dom.window.close();
+  });
+}

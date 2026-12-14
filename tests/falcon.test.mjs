@@ -1,15 +1,47 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {createReadStream} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import {PocketIc, PocketIcServer, SubnetStateType, CanisterCyclesCostSchedule} from '@dfinity/pic';
 import {setup, identity, idl} from './helpers/oncall.mjs';
 import {candidateBackend} from './packaged-wasm.mjs';
 
-test('Falcon alert reaches internal support once and survives a failed acknowledgement', {timeout:480000},async()=>{
+function mopsPocketIc() {
   const mops=fileURLToPath(new URL('../node_modules/.bin/mops',import.meta.url));
   const runtime=fileURLToPath(new URL('./falcon-runtime/',import.meta.url));
-  const binPath=process.env.FALCON_POCKET_IC_BIN || execFileSync(mops,['toolchain','bin','pocket-ic'],{cwd:runtime,encoding:'utf8'}).trim();
+  return execFileSync(mops,['toolchain','bin','pocket-ic'],{cwd:runtime,encoding:'utf8',timeout:120000}).trim();
+}
+
+async function falconPocketIc({
+  override = process.env.FALCON_POCKET_IC_BIN,
+  appleSilicon = process.platform === 'darwin' && process.arch === 'arm64',
+  locate = mopsPocketIc,
+} = {}) {
+  if (override) return override;
+  const path = locate();
+  if (appleSilicon) {
+    // Uncompressed pocket-ic-arm64-darwin.gz from dfinity/pocketic 15.0.0.
+    // Update with falcon-runtime/mops.toml after checking the release asset digest.
+    const hash = createHash('sha256');
+    for await (const chunk of createReadStream(path)) hash.update(chunk);
+    assert.equal(hash.digest('hex'), '3635e41075cded4c0fcfe4bb80b55d03324f8fa85a1a99a0f9eed2a097c50eb0',
+      'Unexpected Apple Silicon PocketIC binary. Run npm ci and check the Mops cache or set FALCON_POCKET_IC_BIN to a trusted executable.');
+  }
+  return path;
+}
+
+test('Falcon refuses an unverified Apple Silicon runtime and honors explicit overrides', async () => {
+  const sample = fileURLToPath(import.meta.url);
+  const options = {override: '', appleSilicon: true, locate: () => sample};
+  await assert.rejects(falconPocketIc(options), /Unexpected Apple Silicon PocketIC binary/);
+  assert.equal(await falconPocketIc({...options, appleSilicon: false}), sample);
+  assert.equal(await falconPocketIc({...options, override: '/local/pocket-ic', locate: () => assert.fail('Unexpected Mops lookup')}), '/local/pocket-ic');
+});
+
+test('Falcon alert reaches internal support once and survives a failed acknowledgement', {timeout:480000},async()=>{
+  const binPath=await falconPocketIc();
   const server=await PocketIcServer.start({binPath});
   const pic=await PocketIc.create(server.getUrl(),{application:[{state:{type:SubnetStateType.New},costSchedule:CanisterCyclesCostSchedule.Free}]});
   try {
