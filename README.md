@@ -2,7 +2,28 @@
 
 **An open-source IT suite for startups and SMEs, running on a Cloud Engine.**
 
-kebab-stack brings people, sign-in, service requests, device inventory and domain
+## Start here
+
+**Try the Hub locally with sample data.** Use Node.js 24 with npm (minimum 22.22.2).
+No dependency install, account or Cloud Engine required.
+
+```sh
+git clone https://github.com/kebabstack/kebabstack-source.git
+cd kebabstack-source
+npm start
+```
+
+Open the local URL printed in the terminal. Choose **Local preview · Start here**
+to find overdue requests in **Operations** and compare access in **Permissions**.
+Press **Ctrl+C** to stop. Only the Hub interface runs, with simulated responses.
+
+**Already cloned or using a coding agent?** From the repo root, run `npm run check:quick`.
+The [first-run guide](START_HERE.md) includes a copyable agent prompt, expected
+results, troubleshooting and the next steps for a [real pilot](docs/INSTALL.md).
+
+## How it works
+
+Kebabstack brings people, sign-in, service requests, device inventory and domain
 monitoring into one suite. The Hub supplies the directory and access rules; apps
 share its sign-in and navigation. Kitchen installs and updates the modules, and
 Vault takes and restores canister snapshots.
@@ -73,7 +94,7 @@ seconds. A Hub outage therefore interrupts app access. Upstream IdP changes only
 start this window **after the Hub has learned of them**. External OIDC clients
 have their own token/session expiry; outbound SCIM deprovisioning is not shipped.
 
-## Start here
+## Guides and references
 
 1. [Install](docs/INSTALL.md): prepare the engine and controller identity, deploy
    Kitchen, generate a one-time setup code, then finish setup in the browser.

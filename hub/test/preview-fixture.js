@@ -79,7 +79,48 @@ api.operationsDisplayForget=async secret=>{const hash=await digest(secret),d=rea
 // Unsupported edits are refused in this sample preview; no backend actor is created.
 api.getFinanceTeam=async()=>({config:{revision:1n,mode:'team',people:['sample-finance'],groups:[7n],apps:[{cid:3n,canisterId:{toText:()=> 'aaaaa-aa'}}]},canManage:true,people:[{id:'sample-finance',name:'Alex Morgan',email:'alex@example.test',active:true,member:true},{id:'sample-employee',name:'Jamie Parker',email:'jamie@example.test',active:true,member:false}],groups:[{id:7n,name:'Accounting'}],apps:[{cid:3n,canisterId:{toText:()=> 'aaaaa-aa'},name:'Assets',enabled:true,recipients:2n}]});
 const fixture=new Proxy(api,{get:(o,k)=>k in o?o[k]:async()=>{throw Error('This action is not available in the local sample.')}});
-const label=document.createElement('div');label.textContent='LOCAL PREVIEW · Sample data only';label.style.cssText='position:fixed;bottom:10px;right:14px;z-index:300;background:#213d31;color:#fff;padding:7px 12px;border-radius:7px;font:11px system-ui';document.body.append(label);
+// Keep example app links inside the local tour. No ticket is minted in the fixture.
+function localGuide() {
+  const help = document.createElement('button');
+  help.type = 'button';
+  help.textContent = 'Local preview · Start here';
+  help.style.cssText = 'position:fixed;bottom:10px;right:14px;z-index:300;background:var(--ks-fg);color:var(--ks-fg-inverse);font-size:13px';
+  const tour = document.createElement('dialog');
+  tour.className = 'ks-dialog';
+  tour.setAttribute('aria-labelledby','preview-title');
+  tour.innerHTML = `<div class="mbox">
+    <h2 id="preview-title" tabindex="-1" autofocus>Explore the sample Hub</h2>
+    <p id="preview-app-note" hidden>That app runs separately. This preview only runs the Hub interface.</p>
+    <p>You're Alex, an owner at Example Company. All data here is fictional. Use sample values only.</p>
+    <ol>
+      <li><a href="#/operations">Operations</a> shows five sources. Find the two overdue requests in Desk.</li>
+      <li><a href="#/permissions">Permissions</a> opens Assets. Compare Alex’s inherited Admin role with Jamie’s individual assignment.</li>
+    </ol>
+    <p>Some actions are simulated or unavailable. For a real pilot, follow START_HERE.md in your checkout.</p>
+    <div class="btnrow"><button type="button">Close</button></div>
+  </div>`;
+  document.body.append(help,tour);
+  function show(app) {
+    tour.querySelector('#preview-app-note').hidden = !app;
+    if (!tour.open) tour.showModal();
+  }
+  help.onclick = () => show(false);
+  tour.querySelector('button').onclick = () => tour.close();
+  for (const link of tour.querySelectorAll('a')) link.onclick = () => {
+    tour.close();
+    window.scrollTo(0, 0);
+  };
+  window.jumpApp = window.openLinkTile = () => show(true);
+  function keepLocal(event) {
+    const link = event.target.closest?.('a[href]');
+    if (!link || !link.hostname.endsWith('.example.test')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    show(true);
+  }
+  document.addEventListener('click', keepLocal, true);
+  document.addEventListener('auxclick', keepLocal, true);
+}
 if(location.hash==='#/tv'){
  document.documentElement.dataset.surface='display';
  window.KebabDisplays.createTV(document.getElementById('tv'),fixture);
@@ -99,6 +140,7 @@ await import('../sdk/hub-client.js');
 window.eval('youPerson={email:"alex@example.test",displayName:"Alex Morgan"};portalMode="passkey";');
 document.getElementById('login').classList.add('hidden');document.getElementById('layout').classList.remove('hidden');
 await window.mountConsoleTopbar();await window.refreshConns();if(!window.applyRoute())window.go('dash');
+localGuide();
 
 }
 

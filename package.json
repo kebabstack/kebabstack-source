@@ -1,6 +1,6 @@
 {
   "name": "kebabstack-checks",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Reproducible local checks for the kebab-stack monorepo",
   "engines": {
@@ -13,6 +13,8 @@
     "jsdom": "30.0.1"
   },
   "scripts": {
+    "start": "node hub/tools/preview-ux.mjs --start",
+    "check:quick": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/first-run.test.mjs desk/test/oncall-planning.test.mjs desk/test/oncall-regional.test.mjs watch/test/workspace.test.mjs crumbs/test/business.test.mjs crumbs/test/report-client.test.mjs",
     "check": "python3 tools/check-all.py",
     "test:security": "node --test --test-concurrency=1 tests/forms-intake.test.mjs tests/seat-offboarding.test.mjs tests/desk-slack.test.mjs tests/desk-open-messaging.test.mjs tests/assets-sales.test.mjs tests/desk-bulk.test.mjs tests/workboard-operations.test.mjs tests/desk-assignment-subtasks.test.mjs tests/workboard.test.mjs tests/openteam.test.mjs tests/openteam-signin.test.mjs tests/finance.test.mjs tests/crumbs.test.mjs tests/security.test.mjs tests/permissions.test.mjs tests/lifecycle.test.mjs tests/customer-support.test.mjs tests/oncall.test.mjs tests/oncall-response.test.mjs tests/oncall-reporting.test.mjs tests/oncall-compensation.test.mjs tests/oncall-calendar-status.test.mjs tests/oncall-regional-reminders.test.mjs tests/oncall-alerts.test.mjs tests/hardware-offboarding.test.mjs tests/trust-workspace.test.mjs tests/operations.test.mjs tests/displays.test.mjs",
     "test:openteam-browser": "node tests/openteam-ticket-browser.mjs",

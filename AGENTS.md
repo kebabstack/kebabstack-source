@@ -3,6 +3,20 @@
 This repository targets Cloud Engines (including OpenCloud), for startups and SMEs.
 Read README.md and the affected module's README, INSTALL and CHANGELOG before editing.
 
+## First visit or evaluation
+
+- Read [START_HERE.md](START_HERE.md) first. For a first look, run `npm run check:quick`
+  from the root with Node 24 and npm. No install or sign-in is needed.
+- For a visual walkthrough, `npm start` serves a sample Hub on loopback. Give the
+  user the printed URL if they share this machine. Stop any test server you start
+  when finished unless asked to leave it running.
+- For exploration, keep the checkout unchanged. Do not inspect credentials, select
+  identities, deploy, claim a workspace or ask for private codes. If a prerequisite
+  is missing, report it and the next local step. Distinguish sample results from
+  real backend behavior. Stop before the operator steps in docs/INSTALL.md.
+- For source changes, follow the full instructions below. The quick check covers
+  only a small subset of the suite.
+
 ## Preserve deployments and shared sources
 
 - Live working copies can contain deployment IDs in tracked frontend files. Never commit them.

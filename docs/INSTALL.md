@@ -1,101 +1,139 @@
-# Install kebab-stack on your cloud engine
+# Install Kebabstack on your Cloud Engine
 
-Two ways. **A · the kitchen** (recommended): one terminal session to deploy
-the kitchen, then everything in the browser — one button cooks hub and vault,
-wires and protects them, and hands you a claim code. **B · by hand**: deploy
-hub and vault yourself with the CLI (the original path; still valid, and what
-the kitchen automates).
+**First look? [Start here, with or without a coding agent](../START_HERE.md).**
+From the cloned repository, run `npm start` with Node.js 24 recommended
+(minimum 22.22.2). The preview needs no `npm ci`, sign-in or Cloud Engine.
+Run `npm run check:quick` for an optional local check.
 
-Either way you need a **cloud engine** (e.g. via [opencloud.org](https://opencloud.org)).
-Application calls on a Cloud Engine do not require per-canister cycle top-ups.
-The engine infrastructure and any external APIs still have costs. These steps
-target a Cloud Engine; ordinary ICP application subnets need a different funding setup.
+## A · Install with Kitchen
 
-## A · Install with the kitchen
+Use this path for a **fresh pilot with synthetic data**. If you already have
+a workspace, use the [update guide](../kitchen/INSTALL.md) instead. Section B
+is an alternative for operators setting up Hub and Vault manually.
 
-With Hub 0.23.0 and the matching six app releases, a Hub owner must save each
-app's policy under **Permissions** before its first protected sign-in. Review
-the effective roles there; local app admin lists no longer grant rights.
-For existing installations, follow the [central permissions upgrade sequence](APP-PERMISSIONS.md).
+Kitchen is the installer. Its frontend, Pantry, hosts setup and the release
+catalogue. The operator deploys these once. Hub owners then install apps
+in the browser. Keep CLI access for recovery, controller management and
+installer upgrades.
 
-Allow time for tool installation, build and checking the result; no installation
-time guarantee has been measured for a fresh operator. The initial operator uses
-the CLI; routine app installation then happens in the browser. Keep the CLI for
-recovery, upgrades of Kitchen itself and controller management.
+### A0 · Prepare a clean clone
 
-### A0 · Before you start (once per machine)
+Use a POSIX shell. You need Git, Node.js and npm, Python 3.11 or newer,
+the ICP CLI and ic-wasm. [CI](../.github/workflows/check.yml) uses Node 24
+and Python 3.12. If the two ICP tools are missing, the CI installation is
+`npm install -g @icp-sdk/icp-cli@1.4.0 @icp-sdk/ic-wasm@0.11.1`.
 
-| You need | Get it | Check |
-|---|---|---|
-| Your engine's **subnet id** | Console → your engine → **Settings** (under the engine's identifiers) | you can paste it |
-| Git | [git-scm.com](https://git-scm.com) | `git --version` |
-| Node.js **22.22.2 or newer supported release** | [nodejs.org](https://nodejs.org) | `node --version` |
-| The `icp` CLI + `ic-wasm` | `npm install -g @icp-sdk/icp-cli @icp-sdk/ic-wasm` | `icp --version` |
-| mops (Motoko packages) | `npm ci` in the cloned repository; use `node_modules/.bin/mops` | `node_modules/.bin/mops --version` (pinned 3.2.0) |
-| Python **3.11 or newer** | verify your installed version; [python.org](https://python.org) | `python3 --version` |
-
-`kitchen/tools/preflight.sh` runs every check in one go and prints what is
-missing (after § A1's `git clone`).
-
-Then link the CLI to the identity you administer the engine with — the
-browser opens, you sign in with your passkey:
-
-```bash
-icp identity link web my-engine --auth https://opencloud.org
-icp identity default my-engine
-icp identity principal      # must print the principal you see in the console
-```
-
-`--auth` is the exact URL you sign in to your console at. A different origin
-derives a different principal and the engine rejects the deploy as
-unauthorized. If your console lives elsewhere, use that URL.
-
-### A1 · Get the code, deploy the kitchen (one terminal session)
+Skip these two commands if you are already in a fresh Git clone.
 
 ```bash
 git clone https://github.com/kebabstack/kebabstack-source.git
 cd kebabstack-source
+```
+
+From the repository root, verify that `git status --short` prints nothing.
+If there are changes, use another clone. The packer reads committed files
+from Git and rejects dirty checkouts. Never commit deployment IDs to proceed.
+
+```bash
 npm ci
 export PATH="$PWD/node_modules/.bin:$PATH"
+sh kitchen/tools/preflight.sh --tools-only
+```
+
+This installs the pinned Mops toolchain and runs local checks without
+reading your CLI identity. Fix any missing tools before continuing.
+
+### A1 · Build locally
+
+The build downloads dependencies and packages all recipes. It needs network
+access but no live deployment. Run from the root in the same terminal.
+
+```bash
+python3 kitchen/tools/pack-recipes.py --build
+```
+
+**Checkpoint.** Look for a successful exit and the printed path ending in
+`kitchen/dist/recipes/index.json`. If the build failed, stop here even if
+an older index exists. The [contributor guide](../CONTRIBUTING.md) covers
+full verification.
+
+### A2 · Operator only — connect and deploy
+
+**Stop here if you are a coding agent.** The operator handles console login,
+identity selection, deployment and all private codes in their own terminal.
+This creates live services on a Cloud Engine. Node rental, usage and external
+services may cost money. Ordinary ICP subnets use a different funding model.
+
+1. Open an isolated, provisioned Cloud Engine. In Open Cloud, follow
+   [Connect your ICP CLI](https://opencloud.org/help/apps-deploy-with-icp-cli).
+   Use the console's link command for the exact sign-in origin. Skip linking
+   if you already have the correct identity. Save the subnet ID for later.
+2. Run `icp identity default` to note the previous selection. Select the
+   linked identity with `icp identity default NAME`, replacing `NAME` with
+   its CLI name. This changes the default for other CLI commands too.
+3. From the repo root, run `sh kitchen/tools/preflight.sh`. This checks for
+   a selected identity. Verify that `icp identity principal` matches the
+   console principal and that you have the correct engine and subnet.
+
+In the same terminal, enter the actual subnet ID at the prompt.
+
+```bash
 cd kitchen
-python3 tools/pack-recipes.py --build     # fetches packages, builds hub, vault, desk, assets, watch, trust, forms, bug, contracts → recipes into dist/recipes/
 mops install --locked
-icp deploy -e ic --subnet <SUBNET-ID>      # the kitchen (backend) + the pantry (frontend)
+printf 'Pilot subnet ID: '
+read -r SUBNET_ID
+```
+
+Only after those steps succeed, deploy Kitchen and Pantry to the selected
+engine. The implicit `ic` environment targets mainnet.
+
+```bash
+icp deploy -e ic --subnet "${SUBNET_ID:?Enter the pilot subnet ID first}"
+```
+
+Keep the backend ID and frontend URL from the output. After a successful
+deployment, use the same controller identity from `kitchen/` to generate
+the private, one-time setup code.
+
+```bash
 python3 ../tools/setup-code.py kitchen --environment ic
 ```
 
-The deploy prints the canister URLs. The **frontend** is the pantry. The helper
-prints a private setup code; keep it for the next step. The unconfigured backend
-refuses public setup until this code exists. Build recipes in a clean, committed
-checkout: stale build artifacts and live-ID working copies are refused.
+The code appears in the terminal. Never share it, a claim link or a claim
+code in chat, screenshots or logs. Restore your previous CLI default when
+finished with controller work.
 
-### A2 · Cook in the browser
+### A3 · Create and verify the workspace
 
-1. **Sign in** with the key on your device (Face ID / Touch ID / Windows Hello).
-2. Enter the **setup code** from the operator, then **Cook the stack.** Thirteen steps run in front of you: vault, hub backend,
-   hub frontend, wiring, backups, labels — wait until every required step has completed.
-3. Copy the **claim code**, press **Open your hub**, sign in with the same key,
-   fill in company name, your name and e-mail; the code is pre-filled. You are
-   the owner. The Hub code works only for first setup. Keep both codes private. A visitor
-   who only knows either URL cannot take ownership.
+1. Open the **frontend** URL. Check the update service ID against your
+   backend ID. Choose **Sign in** with Internet Identity.
+2. Enter the Kitchen **Setup code**, choose **Create workspace** and confirm.
+   Wait for **Your hub is ready**. This creates Vault and the Hub backend
+   and frontend.
+3. Save the separate Hub **claim code** privately. Choose **Open your hub**,
+   sign in with the same identity, and enter the organisation name, your name
+   and work email. Verify the prefilled code and select **Claim this hub**.
+4. As owner, open **Apps → Add app**. Install Desk and Assets. In Hub
+   **Permissions**, save each app's policy before its first protected sign-in.
+   Test a ticket and a device assignment using synthetic records. Verify
+   that an unauthorised test user cannot access them. AI keys and external
+   integrations are optional.
 
-From here everything happens in the hub: People, Apps, Backups, and the
-**Apps** page installs and updates apps (Service desk, Assets, Watch, Trust, Forms, Ship the Bug) in one click. After installing Assets, grant it the **AI** lane (Apps → Edit → What it may know) and set the company AI key once under Settings → AI.
+If interrupted, sign back in to Pantry with the identity that started the
+job. Check progress and any services already created before retrying.
+If the setup code was lost before creation, the controller can run the
+setup helper again to rotate it. One installer cannot create a second
+workspace after it has a Hub.
 
-The Kitchen setup code is distinct from the Hub claim code. It authorizes a
-first installation attempt; retry with it if no stack was created. Once Kitchen
-has a Hub, it cannot be used to cook another stack. After a reload, sign in with
-the same login to recover the accepted job/Hub claim link. If the code is lost
-before setup, the controller can run the helper again to rotate it.
-
-Publish a tested release bundle using the [operator release workflow](../kitchen/INSTALL.md).
-Hub owners then review and apply updates in **Apps → Updates**; terminal updates
-use the same executor and appear in **History**. Publishing a bundle does not
-update running apps by itself. Do not redeploy the entire release-store frontend
-for routine publication, because that can remove older immutable packages.
-
+Before real data, review [permissions](APP-PERMISSIONS.md), [known limits](GAPS.md)
+and [recovery](OPERATIONS.md). Use the [release workflow](../kitchen/INSTALL.md)
+for updates. Publishing a bundle alone does not update running apps.
+Redeploying the whole release store can remove older immutable packages.
 
 ## B · Install by hand
+
+Use the same clean clone, installed tools and root PATH from A0. Follow the
+operator precautions in A2. Keep all deployment-specific edits private.
 
 ### B1 · Link the CLI to your engine identity (once per machine)
 
@@ -111,8 +149,12 @@ principal.
 
 ### B2 · Find your subnet id
 
-Engine console → your engine → **Settings** → subnet id. You'll pass it to
-every deploy.
+Copy the subnet ID from your engine console and set it once for both deploys.
+
+```bash
+printf 'Pilot subnet ID: '
+read -r SUBNET_ID
+```
 
 ### B3 · First deploy (two phases)
 
@@ -122,7 +164,7 @@ first deploy — hence deploy, patch, deploy:
 ```bash
 cd hub                   # from the repository root, after npm ci and PATH setup
 mops install --locked
-icp deploy -e ic --subnet <SUBNET-ID>
+icp deploy -e ic --subnet "${SUBNET_ID:?Enter the pilot subnet ID first}"
 ```
 
 Note the two canister ids in the output (`Created canister backend with ID …`
@@ -146,7 +188,7 @@ Verify every substitution with a grep before redeploying. Then:
 Deploy again to apply:
 
 ```bash
-icp deploy -e ic --subnet <SUBNET-ID>
+icp deploy -e ic --subnet "${SUBNET_ID:?Enter the pilot subnet ID first}"
 ```
 
 Configure a private one-time claim code using the deployer's controller identity:
@@ -183,7 +225,7 @@ resolve their sign-in.
 **SCIM:** *Directory sync* → *Connected sources* → *Connect a source* (a name for the identity provider, optionally the
 mail domains it may provision) → the bearer token is shown once; point that IdP's SCIM
 provisioning at `https://<backend-canister-id>.icp.net/scim/v2` — people appear automatically,
-deactivations land in seconds and are pushed to every connected tool. Several identity
+deactivations trigger best-effort pushes after Hub receives the change. Several identity
 providers = several sources with their own tokens (hub ≥ 0.20): each sees and changes only the
 people and groups it pushed, an address is provisioned by one source at a time, a group name
 is unique across the hub. Profile attributes the provider pushes (title, enterprise fields, the
@@ -206,7 +248,7 @@ seconds and deny access at 60 seconds without fresh Hub confirmation. See
 ### B7 · Backups (recommended before the first real upgrade)
 
 Deploy the vault once and let it snapshot the hub and every app on a schedule
-— see `vault/INSTALL.md`. From then on the hub's **Backups** page
+— see the [Vault guide](../vault/INSTALL.md). From then on the hub's **Backups** page
 (owners) is where you snapshot before an upgrade and restore if one goes
 wrong.
 

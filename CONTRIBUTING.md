@@ -1,5 +1,13 @@
 # Develop and verify
 
+[New to the project? Start here](START_HERE.md) for a local Hub preview and
+`npm run check:quick` before installing dependencies. For source changes, use the
+full checks below with the [pilot build tools](docs/INSTALL.md) listed in A0.
+
+The quick check imports browser modules from Desk and Watch. It silences only
+Node's module-type inference notice for those imports. The root also contains
+CommonJS consumers, so keep its default module type unchanged.
+
 Use a separate checkout when another editor/deployer is active. Read AGENTS.md.
 
 ```bash
@@ -14,9 +22,9 @@ install script; review dependency changes before updating the lock. Node must be
 22.22.2 or a newer supported release compatible with these dependencies.
 `npm run check` reads the deployment placeholders from the git index, so a working clone that keeps live canister ids in its tracked frontends (never commit them) still passes; the metadata checks run against the working tree.
 
-`bug/`, `contracts/relay/` and `kebab-mcp/` have their own pinned npm locks.
-`npm run check` installs them with `npm ci --ignore-scripts` before their checks,
-so a fresh CI checkout exercises the game and email relay too. The assistant server’s `package.json` version, `VERSION` in
+`npm run check` also runs `npm ci --ignore-scripts` in `knowledge/`, `bug/`,
+`crumbs/collector/`, `website/` and `kebab-mcp/` using their own locks.
+The assistant server’s `package.json` version, `VERSION` in
 `server.mjs` and `CHANGELOG.md` must agree (check-release).
 
 Every changed module gets a semantic version and changelog entry. Versions shown

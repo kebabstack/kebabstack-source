@@ -1,5 +1,11 @@
 # Monorepo changes
 
+## [0.5.0] — 2026-12-14
+
+- Open the sample Hub with `npm start` and follow its guided tour of Operations and Permissions. Example app links explain the scope of the preview.
+- Add a [first-run guide](START_HERE.md) for people and coding agents and a dependency-free `npm run check:quick`.
+- Separate local pilot preparation from operator sign-in and deployment. Add `--tools-only` to the Kitchen preflight and correct the installation target.
+
 ## [0.4.0] — 2026-11-18
 
 - Release the shared workspace design, company sign-in updates and viewport-safe forms. The [workspace review](design/reviews/2026-11-18-workspace-relaunch.md) records the measured scope.
